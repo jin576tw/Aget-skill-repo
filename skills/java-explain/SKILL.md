@@ -1,6 +1,6 @@
 ---
 name: java-explain
-description: 依讀者程度解說指定 Java 程式碼、語言機制與實際行為。
+description: 解說 Java 程式碼、語言機制（如 CompletableFuture、Stream、泛型、並行）與實際行為時，在讀檔回答前先載入，依讀者程度（新手到資深）調整說法。非 Java 程式碼或要修改程式時不使用。
 ---
 
 # java-explain

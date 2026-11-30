@@ -1,6 +1,6 @@
 ---
 name: pdf
-description: Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill.
+description: "Use BEFORE inspecting or scripting against any .pdf file, even for operations that look simple enough to hand-code: merge/combine, split, rotate pages, add watermarks or stamps, extract text/tables/images, fill forms, encrypt/decrypt, OCR scanned PDFs, or create a new PDF (合併、拆分、旋轉、浮水印、擷取、填表). It provides tested pypdf/qpdf recipes and the isolated Python (.venv) setup and check needed to run them - prefer it over hand-written raw PDF byte manipulation. Not for Markdown-to-PDF export (md-to-pdf) or jsPDF report code (jspdf-autotable-worker)."
 license: Proprietary. LICENSE.txt has complete terms
 ---
 

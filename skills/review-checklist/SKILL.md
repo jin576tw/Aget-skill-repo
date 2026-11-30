@@ -1,6 +1,6 @@
 ---
 name: review-checklist
-description: 審查程式碼變更、規格追溯與驗收證據。用於 code review 或交付驗收；純規格撰寫或一般測試不需載入。
+description: 審查程式碼變更、PR 或分支 diff，找邏輯錯誤並對照規格／AC 核對驗收證據。使用者要求 code review、審查 PR／變更或交付驗收時，先載入再審；純規格撰寫或一般測試不需載入。
 ---
 
 # 程式碼審查

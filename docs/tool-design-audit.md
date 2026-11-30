@@ -19,25 +19,25 @@
 | [consult-claude](../skills/consult-claude/SKILL.md) | Codex 明確需要 Claude 的獨立意見時才呼叫；預設唯讀，外部結果須由 Codex 驗證，失敗不冒充 Claude 回覆。 |
 | [consult-codex](../skills/consult-codex/SKILL.md) | Claude Code 明確需要 Codex 的獨立意見時才呼叫；按風險選最小可靠模型，預設唯讀，外部結果須由 Claude 驗證。 |
 | [docx](../skills/docx/SKILL.md) | "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', or requests to produce professional documents with formatting like tables of contents, headings, page numbers, or letterheads. Also use when extracting or reorganizing content from .docx files, inserting or replacing images in documents, performing find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a 'report', 'memo', 'letter', 'template', or similar deliverable as a Word or .docx file, use this skill. Do NOT use for PDFs, spreadsheets, Google Docs, or general coding tasks unrelated to document generation." |
-| [error-first-debug](../skills/error-first-debug/SKILL.md) | 診斷 bug、例外、錯誤資料或效能異常，以實際證據辨識根因與修正效果。純新功能開發或規格撰寫不需載入。 |
+| [error-first-debug](../skills/error-first-debug/SKILL.md) | 診斷 bug、例外、錯誤資料或效能異常（變慢、逾時、資源暴增），以實際證據辨識根因與修正效果；使用者要查原因或找根因時，即使線索不足，也在搜檔、下結論或追問前先載入。純新功能開發或規格撰寫不需載入。 |
 | [find-skills](../skills/find-skills/SKILL.md) | 當目前任務確實缺乏所需專業能力時，查找可用 skill 或 plugin 並核對其適用性。 |
 | [frontend-design](../skills/frontend-design/SKILL.md) | Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, artifacts, posters, or applications (examples include websites, landing pages, dashboards, React components, HTML/CSS layouts, or when styling/beautifying any web UI). Generates creative, polished code and UI design that avoids generic AI aesthetics. |
 | [handover](../skills/handover/SKILL.md) | 保存或讀取跨 Agent 的任務接續，處理明確暫停、里程碑及完成後的知識蒸餾與結案；一般問答不建立 handover。 |
-| [java-explain](../skills/java-explain/SKILL.md) | 依讀者程度解說指定 Java 程式碼、語言機制與實際行為。 |
+| [java-explain](../skills/java-explain/SKILL.md) | 解說 Java 程式碼、語言機制（如 CompletableFuture、Stream、泛型、並行）與實際行為時，在讀檔回答前先載入，依讀者程度（新手到資深）調整說法。非 Java 程式碼或要修改程式時不使用。 |
 | [java-testing](../skills/java-testing/SKILL.md) | 撰寫及驗證 Java（沿用 JUnit／Mockito／AssertJ／MockMvc 等專案設定） 的單元／元件或 API 測試，按需求建立行為證據。 |
 | [jira-fix-comment](../skills/jira-fix-comment/SKILL.md) | 依已驗證的修正整理 Jira 留言草稿；使用者已明確授權張貼時發布並核對結果。 |
 | [jira-get-attachments](../skills/jira-get-attachments/SKILL.md) | 讀取任務相關的 Jira 附件、截圖與文件，核對實際功能入口及問題證據。 |
 | [jspdf-autotable-worker](../skills/jspdf-autotable-worker/SKILL.md) | jsPDF + jspdf-autotable 報表 PDF 產生慣例（多在 Angular Web Worker 內執行）。TRIGGER when 使用者要調整 *-pdf-worker.ts、autoTable 欄寬/換行/對齊、PDF 報表版面跑版、表頭多行文字、或回報「PDF 欄位置中/靠左」「欄寬不自然」「換行怪異」「PDF 截圖看不到線」等症狀。 |
-| [llm-wiki-maintainer](../skills/llm-wiki-maintainer/SKILL.md) | 維護知識庫的穩定知識、來源及導航；用於蒸餾、整理或查詢知識，不在每次 checkpoint 重整全庫。 |
+| [llm-wiki-maintainer](../skills/llm-wiki-maintainer/SKILL.md) | 維護知識庫的穩定知識、來源及導航；使用者要把學到的經驗、陷阱或筆記整理／記進知識庫，或查詢知識庫記過的內容時，在追問細節或寫檔前先載入以確認 vault 入口與寫入契約。不在每次 checkpoint 重整全庫。 |
 | [md-to-pdf](../skills/md-to-pdf/SKILL.md) | 將一般 Markdown 文件轉成含中文、圖片及必要 Mermaid 圖表的 PDF。 |
-| [pdf](../skills/pdf/SKILL.md) | Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill. |
+| [pdf](../skills/pdf/SKILL.md) | Use BEFORE inspecting or scripting against any .pdf file, even for operations that look simple enough to hand-code: merge/combine, split, rotate pages, add watermarks or stamps, extract text/tables/images, fill forms, encrypt/decrypt, OCR scanned PDFs, or create a new PDF (合併、拆分、旋轉、浮水印、擷取、填表). It provides tested pypdf/qpdf recipes and the isolated Python (.venv) setup and check needed to run them - prefer it over hand-written raw PDF byte manipulation. Not for Markdown-to-PDF export (md-to-pdf) or jsPDF report code (jspdf-autotable-worker). |
 | [playwright-patterns](../skills/playwright-patterns/SKILL.md) | 撰寫或診斷 Playwright 瀏覽器／E2E 測試，涵蓋選擇器、mock 與版面斷言；純單元測試不需載入。 |
 | [ppt](../skills/ppt/SKILL.md) | 從內容建立 MARP 投影片並匯出 PDF 或 PPTX；版面依讀者與使用者格式需求。 |
-| [review-checklist](../skills/review-checklist/SKILL.md) | 審查程式碼變更、規格追溯與驗收證據。用於 code review 或交付驗收；純規格撰寫或一般測試不需載入。 |
+| [review-checklist](../skills/review-checklist/SKILL.md) | 審查程式碼變更、PR 或分支 diff，找邏輯錯誤並對照規格／AC 核對驗收證據。使用者要求 code review、審查 PR／變更或交付驗收時，先載入再審；純規格撰寫或一般測試不需載入。 |
 | [setup-work](../skills/setup-work/SKILL.md) | 首次準備、更新或修復 Aget 工具、CLAUDE.md／AGENTS.md 與選用 hooks；不是日常開發啟動步驟。 |
 | [spec-conventions](../skills/spec-conventions/SKILL.md) | 撰寫或維護可驗證、可追溯的需求／規格，與已核准來源及實作保持一致。 |
 | [start-plan](../skills/start-plan/SKILL.md) | 為跨 session、共享依賴或多項交付建立可接續計畫，或接續已有 plan-board；集中的小任務不需建立。 |
-| [start-work](../skills/start-work/SKILL.md) | 完成開發需求、修正與接續既有實作；依需求判斷規劃、技術能力及驗收，不用於純問答或純文件研究。 |
+| [start-work](../skills/start-work/SKILL.md) | 凡是要改動專案檔案的開發需求（新增或修改功能、修 bug／issue、調整介面文案或設定、接續既有實作），都在搜尋或編輯檔案前先載入，連單行修改也一樣，以判斷規劃、技術能力及驗收；不用於純問答、純文件研究或只查根因不修改。 |
 | [tdd](../skills/tdd/SKILL.md) | 在使用者要求 test-first／TDD，或適用專案採用 TDD 時，以行為測試驅動開發。 |
 | [verify](../skills/verify/SKILL.md) | 執行並觀察變更後的實際行為，核對修正、功能或交付是否符合需求。 |
 | [vue-conventions](../skills/vue-conventions/SKILL.md) | Vue 2 / Nuxt 2 / BootstrapVue 開發慣例與視覺 bug 除錯模式（既有 Vue 專案）。TRIGGER when 使用者在 Vue 2 / Nuxt / BootstrapVue 專案開發頁面、修視覺 bug（欄位凍結、遮蓋、破版、定位）、或需要定位 Vue 頁面入口。DO NOT TRIGGER when 純測試撰寫（用 vue-testing）。 |

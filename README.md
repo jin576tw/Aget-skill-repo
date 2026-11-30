@@ -259,7 +259,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 
 | 項目 | 現況 |
 |---|---|
-| 套件版本 | `0.1.1`（`package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 一致） |
+| 套件版本 | `0.1.2`（`package.json`、`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json` 一致） |
 | 發布來源 | [`main`](https://github.com/jin576tw/Aget-skill-repo/tree/main) |
 | 安裝方式 | B. setup-work：`--scope user --platform both --hooks`，安裝副本在 `~/.aget/plugin` |
 | 同步範圍 | `~/.claude/skills/aget-*`、`~/.claude/agents/aget-*`、`~/.claude/CLAUDE.md` 區塊；`~/.agents/skills/aget-*`、`~/.codex/AGENTS.md` 區塊；兩宿主 hooks |

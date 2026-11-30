@@ -1,6 +1,6 @@
 ---
 name: llm-wiki-maintainer
-description: 維護知識庫的穩定知識、來源及導航；用於蒸餾、整理或查詢知識，不在每次 checkpoint 重整全庫。
+description: 維護知識庫的穩定知識、來源及導航；使用者要把學到的經驗、陷阱或筆記整理／記進知識庫，或查詢知識庫記過的內容時，在追問細節或寫檔前先載入以確認 vault 入口與寫入契約。不在每次 checkpoint 重整全庫。
 ---
 
 # llm-wiki-maintainer
