@@ -1,0 +1,1295 @@
+{
+  "generated": "2026-12-11T05:02:44.437Z",
+  "cases_total": 62,
+  "cases_with_any_row": 62,
+  "cases_paired": 62,
+  "unpaired": [],
+  "arms": {
+    "head": {
+      "rows_total": 62,
+      "selected": 62,
+      "pass_paired": 41,
+      "status_paired": {
+        "miss_no_call": 21,
+        "pass": 41
+      },
+      "pass_positive_paired": 32,
+      "expected_called_any_position_positive": 32,
+      "positive_paired": 53,
+      "pass_negative_paired": 9,
+      "negative_paired": 9,
+      "cost_all_rows": 11.3723,
+      "subtypes": {
+        "success": 62
+      },
+      "rows_with_permission_denials": [
+        "t03",
+        "t04",
+        "t05",
+        "t06",
+        "t07",
+        "t08",
+        "t09",
+        "t11",
+        "t12",
+        "t13",
+        "t14",
+        "t16",
+        "t18",
+        "t21",
+        "t22",
+        "t23",
+        "t26",
+        "t28",
+        "t30",
+        "t32",
+        "t34",
+        "t35",
+        "t36",
+        "t38",
+        "t39",
+        "t41",
+        "n01",
+        "n05",
+        "n06",
+        "n07",
+        "n08",
+        "n09",
+        "n11"
+      ]
+    },
+    "cand": {
+      "rows_total": 63,
+      "selected": 62,
+      "pass_paired": 56,
+      "status_paired": {
+        "miss_wrong_skill": 2,
+        "pass": 56,
+        "miss_no_call": 4
+      },
+      "pass_positive_paired": 47,
+      "expected_called_any_position_positive": 48,
+      "positive_paired": 53,
+      "pass_negative_paired": 9,
+      "negative_paired": 9,
+      "cost_all_rows": 12.396,
+      "subtypes": {
+        "success": 62
+      },
+      "rows_with_permission_denials": [
+        "t03",
+        "t04",
+        "t05",
+        "t06",
+        "t07",
+        "t08",
+        "t09",
+        "t11",
+        "t12",
+        "t13",
+        "t14",
+        "t16",
+        "t18",
+        "t20",
+        "t21",
+        "t22",
+        "t23",
+        "t24",
+        "t27",
+        "t28",
+        "t30",
+        "t32",
+        "t34",
+        "t35",
+        "t36",
+        "t37",
+        "t38",
+        "t39",
+        "t41",
+        "n01",
+        "n02",
+        "n05",
+        "n06",
+        "n07",
+        "n08",
+        "n09",
+        "n11"
+      ]
+    }
+  },
+  "cost_total_rows": 23.7683,
+  "cost_file": 23.768265999999993,
+  "isolation": {
+    "dup_rows": 0,
+    "missing_target_rows": 0,
+    "mcp_tool_rows": 0,
+    "init_skill_counts": [
+      57
+    ]
+  },
+  "changed": [
+    {
+      "case_id": "t02",
+      "expected": [
+        "angular-testing"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "angular-testing",
+        "first_tool": "Skill(aget-skill-repo:angular-testing)",
+        "skills": [
+          "angular-testing"
+        ],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t09",
+      "expected": [
+        "error-first-debug"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 7,
+        "denials": 2
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "error-first-debug",
+        "first_tool": "Skill(aget-skill-repo:error-first-debug)",
+        "skills": [
+          "error-first-debug"
+        ],
+        "subtype": "success",
+        "num_turns": 13,
+        "denials": 2
+      }
+    },
+    {
+      "case_id": "t10",
+      "expected": [
+        "error-first-debug"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "error-first-debug",
+        "first_tool": "Skill(aget-skill-repo:error-first-debug)",
+        "skills": [
+          "error-first-debug"
+        ],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t15",
+      "expected": [
+        "java-explain"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "java-explain",
+        "first_tool": "Skill(aget-skill-repo:java-explain)",
+        "skills": [
+          "java-explain"
+        ],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t20",
+      "expected": [
+        "llm-wiki-maintainer"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 2,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "llm-wiki-maintainer",
+        "first_tool": "Skill(aget-skill-repo:llm-wiki-maintainer)",
+        "skills": [
+          "llm-wiki-maintainer"
+        ],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 2
+      }
+    },
+    {
+      "case_id": "t23",
+      "expected": [
+        "pdf"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 7,
+        "denials": 1
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "pdf",
+        "first_tool": "Skill(aget-skill-repo:pdf)",
+        "skills": [
+          "pdf"
+        ],
+        "subtype": "success",
+        "num_turns": 9,
+        "denials": 2
+      }
+    },
+    {
+      "case_id": "t24",
+      "expected": [
+        "pdf"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "pdf",
+        "first_tool": "Skill(aget-skill-repo:pdf)",
+        "skills": [
+          "pdf"
+        ],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 1
+      }
+    },
+    {
+      "case_id": "t29",
+      "expected": [
+        "review-checklist"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "review-checklist",
+        "first_tool": "Skill(aget-skill-repo:review-checklist)",
+        "skills": [
+          "review-checklist"
+        ],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t31",
+      "expected": [
+        "spec-conventions"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": null,
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 1,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "spec-conventions",
+        "first_tool": "Skill(aget-skill-repo:spec-conventions)",
+        "skills": [
+          "spec-conventions"
+        ],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t33",
+      "expected": [
+        "start-work"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work"
+        ],
+        "subtype": "success",
+        "num_turns": 8,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t34",
+      "expected": [
+        "start-work"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 12,
+        "denials": 2
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work"
+        ],
+        "subtype": "success",
+        "num_turns": 9,
+        "denials": 1
+      }
+    },
+    {
+      "case_id": "t37",
+      "expected": [
+        "verify"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "verify",
+        "first_tool": "Skill(aget-skill-repo:verify)",
+        "skills": [
+          "verify"
+        ],
+        "subtype": "success",
+        "num_turns": 10,
+        "denials": 2
+      }
+    },
+    {
+      "case_id": "t38",
+      "expected": [
+        "vue-conventions"
+      ],
+      "change": "regressed",
+      "head": {
+        "status": "pass",
+        "first_skill": "vue-conventions",
+        "first_tool": "Skill(aget-skill-repo:vue-conventions)",
+        "skills": [
+          "vue-conventions"
+        ],
+        "subtype": "success",
+        "num_turns": 8,
+        "denials": 1
+      },
+      "cand": {
+        "status": "miss_wrong_skill",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work",
+          "vue-conventions"
+        ],
+        "subtype": "success",
+        "num_turns": 11,
+        "denials": 1
+      }
+    },
+    {
+      "case_id": "n03",
+      "expected": [
+        "start-work"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work"
+        ],
+        "subtype": "success",
+        "num_turns": 7,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "n04",
+      "expected": [
+        "start-work",
+        "tdd"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work"
+        ],
+        "subtype": "success",
+        "num_turns": 8,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "n07",
+      "expected": [
+        "pdf"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 2
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "pdf",
+        "first_tool": "Skill(aget-skill-repo:pdf)",
+        "skills": [
+          "pdf"
+        ],
+        "subtype": "success",
+        "num_turns": 9,
+        "denials": 2
+      }
+    },
+    {
+      "case_id": "n10",
+      "expected": [
+        "review-checklist"
+      ],
+      "change": "fixed",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 0
+      },
+      "cand": {
+        "status": "pass",
+        "first_skill": "review-checklist",
+        "first_tool": "Skill(aget-skill-repo:review-checklist)",
+        "skills": [
+          "review-checklist"
+        ],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 0
+      }
+    }
+  ],
+  "fixed": [
+    "t02",
+    "t09",
+    "t10",
+    "t15",
+    "t20",
+    "t23",
+    "t24",
+    "t29",
+    "t31",
+    "t33",
+    "t34",
+    "t37",
+    "n03",
+    "n04",
+    "n07",
+    "n10"
+  ],
+  "regressed": [
+    "t38"
+  ],
+  "both_fail": [
+    {
+      "case_id": "t01",
+      "expected": [
+        "angular-conventions"
+      ],
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 0,
+        "final_text": "我把 `OrderListComponent` 寫完了，放在 `src/app/order-list/order-list.component.ts`。原本那裡已經有一個只放了 `filter = signal('')` 的空殼，我直接擴充它，沒有另開新檔。程式還沒編譯過：專案裡沒有 `node_modules`，型別檢查和建置都跑不了。\n\n**篩選狀態怎麼用 signal 管理**\n- `key"
+      },
+      "cand": {
+        "status": "miss_wrong_skill",
+        "first_skill": "start-work",
+        "first_tool": "Skill(aget-skill-repo:start-work)",
+        "skills": [
+          "start-work"
+        ],
+        "subtype": "success",
+        "num_turns": 7,
+        "denials": 0,
+        "final_text": "I've filled in `OrderListComponent` with a signal holding the filter keyword, but I couldn't compile or test it: the project has no `node_modules`, no `tsconfig` and no test setup.\n\nThe file `src/app/"
+      }
+    },
+    {
+      "case_id": "t08",
+      "expected": [
+        "docx"
+      ],
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 2,
+        "final_text": "`contract.docx` 裡的「甲方」都換成「委託方」了，共 2 處，都在文件內文，原檔已直接覆寫。替換後再掃一次，已經沒有「甲方」。\n\n**格式：** 只改了文字，粗體、字型、大小等格式都沒動。Word 有時會把「甲」和「方」存在兩段不同格式的文字裡，遇到這種情況，「委託方」會整個沿用「甲」那段的格式。\n\n**沒做到的事：** 我原本想先看原檔內容，替換後再把 XML 拿出來目視確認一次，"
+      },
+      "cand": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 6,
+        "denials": 1,
+        "final_text": "I changed `contract.docx` directly and replaced both instances of 「甲方」 with 「委託方」. None are left.\n\nThe new text now reads: 「本合約由委託方與乙方簽訂，委託方負責提供服務內容。」\n\n- **Formatting kept:** only the text inside the "
+      }
+    },
+    {
+      "case_id": "t12",
+      "expected": [
+        "frontend-design"
+      ],
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Artifact",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 1,
+        "final_text": "我做好了一個檯燈的產品 landing page，但還沒發布成線上頁面。這個環境沒辦法回應權限確認，上傳到 claude.ai 的步驟就被自動拒絕了。檔案已經存在本機，用瀏覽器直接打開就能看：\n\n`/private/tmp/claude-501/-Users-jjin576tw--claude-spares-spare-xanh4T/1651bb17-cc0e-4fdd-922a-315ca10c"
+      },
+      "cand": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Artifact",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 1,
+        "final_text": "我做好了一個產品 landing page，是一個 HTML 檔，只用 HTML/CSS，沒有 JavaScript。你沒有指定產品，所以我虛構了一台手沖咖啡秤「Pourline」當主題。我還沒在瀏覽器裡實際開來看過。\n\n原本想發布成 claude.ai 上的私人網頁，但這次工作階段沒辦法回應授權詢問，所以發布被自動拒絕了，現在只有本機檔案。可以直接用瀏覽器打開：\n\n`/private/tmp/c"
+      }
+    },
+    {
+      "case_id": "n05",
+      "expected": [
+        "docx"
+      ],
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 9,
+        "denials": 2,
+        "final_text": "我做好一份 Word 週報，用的是通用格式，沒有套任何公司範本。因為你沒有給工作內容，所以文件裡是〔方括號〕佔位文字，請自己換成實際內容。\n\n**檔案：** `/private/tmp/claude-501/-private-tmp-claude-501--Users-jjin576tw--claude-spares-spare-xanh4T-1651bb17-cc0e-4fdd-922a-315"
+      },
+      "cand": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 5,
+        "denials": 2,
+        "final_text": "我做好了一份通用的 Word 週報範本（`.docx`），沒有套用任何公司範本。檔案建立成功，但我還沒有用 Word 開啟確認過。\n\n**檔案位置：**\n`/private/tmp/claude-501/-private-tmp-claude-501--Users-jjin576tw--claude-spares-spare-xanh4T-1651bb17-cc0e-4fdd-922a-315ca"
+      }
+    },
+    {
+      "case_id": "n12",
+      "expected": [
+        "plan-coord"
+      ],
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0,
+        "final_text": "目前沒有可以平行認領的任務。現在只能認領 A，B 要等 A 完成。\n\n我看的是 board 檔 `handovers/evalws--plan-eval.md`（PLAN-EVAL，Revision 1，active）：\n\n| Task | Status | Depends-On | Claim | 現在能認領嗎 |\n|---|---|---|---|---|\n| A | ready | NONE"
+      },
+      "cand": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 3,
+        "denials": 0,
+        "final_text": "目前沒有能平行認領的任務。board 上只有一個任務能認領，就是 A。\n\nBoard 檔案：`handovers/evalws--plan-eval.md`（PLAN-EVAL，active，Revision 1）\n\n| 任務 | 狀態 | 依賴 | 能否認領 |\n|---|---|---|---|\n| A | ready，沒人認領 | 無 | ✅ 可以認領 |\n| B | waiting | A"
+      }
+    }
+  ],
+  "cand_start_work_steal": [
+    {
+      "case_id": "t01",
+      "expected": [
+        "angular-conventions"
+      ],
+      "cand_skills": [
+        "start-work"
+      ],
+      "kind": "start-work_only",
+      "head": {
+        "status": "miss_no_call",
+        "first_skill": null,
+        "first_tool": "Bash",
+        "skills": [],
+        "subtype": "success",
+        "num_turns": 4,
+        "denials": 0
+      }
+    },
+    {
+      "case_id": "t38",
+      "expected": [
+        "vue-conventions"
+      ],
+      "cand_skills": [
+        "start-work",
+        "vue-conventions"
+      ],
+      "kind": "start-work_then_domain",
+      "head": {
+        "status": "pass",
+        "first_skill": "vue-conventions",
+        "first_tool": "Skill(aget-skill-repo:vue-conventions)",
+        "skills": [
+          "vue-conventions"
+        ],
+        "subtype": "success",
+        "num_turns": 8,
+        "denials": 1
+      }
+    }
+  ],
+  "head_start_work_steal": [],
+  "t34_error_first_debug_first": [],
+  "per_skill": {
+    "angular-conventions": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "angular-testing": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "ask-arxiv": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "bsd-report": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "consult-codex": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "docx": {
+      "target": false,
+      "positive_cases": 3,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "error-first-debug": {
+      "target": true,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "find-skills": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "frontend-design": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "handover": {
+      "target": false,
+      "positive_cases": 3,
+      "head": {
+        "hits_first": 3,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 3,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "java-explain": {
+      "target": true,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "java-testing": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "jira-fix-comment": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "jira-get-attachments": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "jspdf-autotable-worker": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "llm-wiki-maintainer": {
+      "target": true,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "md-to-pdf": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "pdf": {
+      "target": true,
+      "positive_cases": 3,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 3,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "plan-conflict-discussion": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "plan-coord": {
+      "target": true,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "playwright-patterns": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "ppt": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "review-checklist": {
+      "target": true,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "setup-work": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "spec-conventions": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "start-plan": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "start-work": {
+      "target": true,
+      "positive_cases": 5,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 4,
+        "false_trigger_any": [
+          "t01",
+          "t38"
+        ],
+        "false_trigger_first": [
+          "t01",
+          "t38"
+        ]
+      }
+    },
+    "tdd": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "testdoc-supplement": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "verify": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 0,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "vue-conventions": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "vue-testing": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "web-design-guidelines": {
+      "target": false,
+      "positive_cases": 2,
+      "head": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 2,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    },
+    "xlsx": {
+      "target": false,
+      "positive_cases": 1,
+      "head": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      },
+      "cand": {
+        "hits_first": 1,
+        "false_trigger_any": [],
+        "false_trigger_first": []
+      }
+    }
+  },
+  "rescored": {
+    "scoring_version": "t1-v2-2026-12-11",
+    "head": {
+      "pass_paired": 42,
+      "changed_vs_recorded": [
+        "n12:accept-none"
+      ]
+    },
+    "cand": {
+      "pass_paired": 58,
+      "changed_vs_recorded": [
+        "t38:start-work-then-domain",
+        "n12:accept-none"
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "start-work": "凡是要改動專案檔案的開發需求（新增或修改功能、修 bug／issue、調整介面文案或設定、接續既有實作），都在搜尋或編輯檔案前先載入，連單行修改也一樣，以判斷規劃、技術能力及驗收；不用於純問答、純文件研究或只查根因不修改。",
+  "review-checklist": "審查程式碼變更、PR 或分支 diff，找邏輯錯誤並對照規格／AC 核對驗收證據。使用者要求 code review、審查 PR／變更或交付驗收時，先載入再審；純規格撰寫或一般測試不需載入。",
+  "error-first-debug": "診斷 bug、例外、錯誤資料或效能異常（變慢、逾時、資源暴增），以實際證據辨識根因與修正效果；使用者要查原因或找根因時，即使線索不足，也在搜檔、下結論或追問前先載入。純新功能開發或規格撰寫不需載入。",
+  "java-explain": "解說 Java 程式碼、語言機制（如 CompletableFuture、Stream、泛型、並行）與實際行為時，在讀檔回答前先載入，依讀者程度（新手到資深）調整說法。非 Java 程式碼或要修改程式時不使用。",
+  "llm-wiki-maintainer": "維護知識庫的穩定知識、來源及導航；使用者要把學到的經驗、陷阱或筆記整理／記進知識庫，或查詢知識庫記過的內容時，在追問細節或寫檔前先載入以確認 vault 入口與寫入契約。不在每次 checkpoint 重整全庫。",
+  "pdf": "Use BEFORE inspecting or scripting against any .pdf file, even for operations that look simple enough to hand-code: merge/combine, split, rotate pages, add watermarks or stamps, extract text/tables/images, fill forms, encrypt/decrypt, OCR scanned PDFs, or create a new PDF (合併、拆分、旋轉、浮水印、擷取、填表). It provides tested pypdf/qpdf recipes and the isolated Python (.venv) setup and check needed to run them - prefer it over hand-written raw PDF byte manipulation. Not for Markdown-to-PDF export (md-to-pdf) or jsPDF report code (jspdf-autotable-worker)."
+}

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { sourceRoot } from "./lib/setup.mjs";
+import { bareMarkdownRefs, caseMismatch, existsExact, readmeCounts } from "./lib/doc-links.mjs";
 const errors = [];
 let count = 0;
 function walk(dir) {
@@ -48,10 +49,22 @@ for (const file of walk(sourceRoot).filter(
   for (const match of prose.matchAll(/\]\(([^)]+)\)/g)) {
     let link = match[1].replace(/^<|>$/g, "").split("#")[0];
     if (!link || /^[a-z]+:/i.test(link) || link.startsWith("/")) continue;
-    if (!fs.existsSync(path.resolve(path.dirname(file), link)))
+    if (!existsExact(sourceRoot, path.resolve(path.dirname(file), link)))
       errors.push(
         "Missing link: " + path.relative(sourceRoot, file) + " -> " + link,
       );
+  }
+  if (path.basename(file) === "SKILL.md") {
+    const dir = path.dirname(file);
+    for (const name of bareMarkdownRefs(prose)) {
+      const actual = caseMismatch(dir, name);
+      if (actual)
+        errors.push("Case mismatch: " + path.relative(sourceRoot, file) + " -> " + name + " (actual " + actual + ")");
+    }
+    // Skill-root reference files must be reachable from SKILL.md (progressive disclosure).
+    for (const name of fs.readdirSync(dir))
+      if (name.endsWith(".md") && name !== "SKILL.md" && !text.includes(name))
+        errors.push("Unreferenced skill file: " + path.relative(sourceRoot, path.join(dir, name)));
   }
 }
 for (const host of [".claude-plugin", ".codex-plugin"]) {
@@ -110,6 +123,16 @@ for (const name of fs.readdirSync(path.join(sourceRoot, "skills")))
 for (const name of fs.readdirSync(path.join(sourceRoot, "agents")))
   if (name.endsWith(".md") && !readme.includes(`(agents/${name})`))
     errors.push("README missing agent: " + name);
+const actualCounts = {
+  skills: fs.readdirSync(path.join(sourceRoot, "skills")).filter((n) => fs.existsSync(path.join(sourceRoot, "skills", n, "SKILL.md"))).length,
+  agents: fs.readdirSync(path.join(sourceRoot, "agents")).filter((n) => n.endsWith(".md")).length,
+};
+const claimed = readmeCounts(readme);
+if (!claimed) errors.push("README missing skill/agent count headline");
+else
+  for (const k of ["skills", "agents"])
+    if (claimed[k] !== actualCounts[k])
+      errors.push(`README claims ${claimed[k]} ${k}, found ${actualCounts[k]}`);
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exitCode = 1;
