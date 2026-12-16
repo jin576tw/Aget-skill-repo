@@ -19,4 +19,6 @@ description: 撰寫或維護可驗證、可追溯的需求／規格，與已核�
 
 撰寫、維護或審查 SA 時，先讀 [SA 寫作指引](sa-writing.md)，以目前採用的範本核對章節、畫面、UC 及前版內容去向。
 
+規格含多個 JSON 範例或 Mermaid 圖時，可用 `node <本 skill 目錄>/scripts/check-markdown.mjs <規格檔案或目錄>` 批次檢查 JSON 語法並盤點 Mermaid。目錄只掃描直屬 `.md`；專案允許未加引號的 `${...}` JSON 值時，加 `--allow-placeholders` 在路徑前。依輸出的檔案與行號讀受影響段落。另依任務核對欄位、分支、引用及 Mermaid 渲染。
+
 規格審查核對已核准來源、可驗收性及必要技術契約。區分現行行為與預計變更，核對現況宣稱的原始碼證據，按設計與驗收條件檢查新行為。合併重複引用，按實際影響判斷行號位移。區分文件缺陷與待需求方確認的事項，尊重專案的核准格式及業務規則。審查回報及停止條件依 [review-checklist](../review-checklist/SKILL.md)。
