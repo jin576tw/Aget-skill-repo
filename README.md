@@ -268,7 +268,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 
 本版調整：
 
-- `rules/development.md`：最高原則「最小可行、不過度設計」；探索（搜尋、盤點、讀 log／歷程、跨檔定位）在宿主可啟動 subagent 時派 subagent，依 `rules/model-profiles.json` 選最小足夠模型。
+- `rules/development.md`：最高原則「最小可行、不過度設計」；探索（搜尋、盤點、讀 log／歷程、跨檔定位）在宿主可啟動 subagent 時派 subagent；中型有獨立子任務及大型跨模組／多階段工作，在宿主允許且有授權時主動拆解派工，依 `rules/model-profiles.json` 選最小足夠模型。
 - `rules/model-profiles.json`：新增 `claude-fable-5-2`；Opus 5.5、Sonnet 5.5、Haiku 5.5 補選模與 effort 準則（依 2026-11-09 模型選擇文章）。
 - 探索、測試與審查規則由共用 skills 提供。Claude 保留四個角色的既有名稱與工具清單。
 - GPT-6.2 Sol（balanced）及 Astra（frontier）納入模型表。

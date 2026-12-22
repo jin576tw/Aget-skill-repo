@@ -1,6 +1,6 @@
 # 模型派工
 
-適用主會話委派 subagent 及 COORD 派獨立 session，不構成自動委派授權。
+適用主會話委派 subagent 及 COORD 派獨立 session。依共用開發契約，在宿主允許且有授權時主動依任務規模派工；小型集中工作直接處理，中型有獨立子任務或大型跨模組／多階段工作主動拆解與委派。獨立審查依複雜度及風險安排；明確要求派工時同樣適用。
 
 派工前讀 Aget rules/model-profiles.json 的目標模型 tier 與 directives。記錄任務 scale（範圍、耦合、風險、不確定性）、選定模型、effort 與理由，不固定以檔案數或角色選模型。
 
