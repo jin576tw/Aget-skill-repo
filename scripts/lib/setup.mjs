@@ -130,8 +130,13 @@ export function setup(p) {
           );
         }
     // Rules are small owned blocks, never replace the user's whole file.
+    const vault = p.vault ?? previous.vault ?? null;
+    const vaultEntry = vault
+      ? `\n\n共用記憶：工作前若可存取，先讀取 \`${path.join(vault, "memory.md")}\` 與 \`${path.join(vault, "AGENTS.md")}\`，依其入口流程及專案規範工作。`
+      : "";
     const ruleBody =
       fs.readFileSync(path.join(source, "rules/development.md"), "utf8") +
+      vaultEntry +
       "\n\nAget 工具位置：`" +
       path.join(root, ".aget/plugin") +
       "`。\n";
@@ -208,7 +213,6 @@ export function setup(p) {
     // Opt-in hooks are merged independently for each host, preserving unrelated handlers.
     const hooksEnabled = p.hooks ?? previous.hooks ?? false;
     // Hosts without MEMORY_VAULT (Codex) need the vault passed to the per-turn journal hook.
-    const vault = p.vault ?? previous.vault ?? null;
     const hookArgs = vault ? ["--vault", vault] : [];
     // Host config files are edited once even when hooks and mods both touch them.
     const configs = {};

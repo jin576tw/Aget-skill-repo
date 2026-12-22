@@ -38,11 +38,26 @@ test("setup preserves user rules, installs tools, repeat check current", (t) => 
   setup({ target: dir });
   const text = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
   assert.match(text, /# User rules/);
+  assert.doesNotMatch(text, /共用記憶：/);
   assert.equal((text.match(/aget:work:begin/g) || []).length, 1);
   assert.ok(
     fs.existsSync(path.join(dir, ".agents/skills/aget-handover/SKILL.md")),
   );
   assert.ok(fs.existsSync(path.join(dir, ".aget/plugin/scripts/memory.mjs")));
+});
+test("configured vault is a shared entry for both hosts without hooks", (t) => {
+  const dir = target(t);
+  const vault = path.join(dir, "shared vault");
+  const options = { target: dir, scope: "user", platform: "both" };
+  setup({ ...options, vault });
+  for (const rel of [".claude/CLAUDE.md", ".codex/AGENTS.md"]) {
+    const rules = fs.readFileSync(path.join(dir, rel), "utf8");
+    assert.ok(rules.includes(path.join(vault, "memory.md")));
+    assert.ok(rules.includes(path.join(vault, "AGENTS.md")));
+    assert.equal((rules.match(/共用記憶：/g) || []).length, 1);
+  }
+  assert.equal(setup({ ...options, check: true }).signal, "SETUP_CURRENT");
+  assert.equal(fs.existsSync(path.join(dir, ".codex/hooks.json")), false);
 });
 test("manual managed file or rule edits conflict and remain untouched", (t) => {
   const dir = target(t);

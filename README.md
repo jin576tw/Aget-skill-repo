@@ -42,7 +42,7 @@ claude plugin install aget-skill-repo@aget
 
 要用量儀表板 Mod，另裝：`/plugin install usage-dashboard@aget`。
 
-plugin 會載入 skills、agents 與 `hooks/hooks.json`，但不會修改你的 CLAUDE.md。要讓每輪結束時寫入 journal，需在 `~/.claude/settings.json` 的 `env` 設定 `MEMORY_VAULT`（知識庫的絕對路徑）；沒設定時 hook 只會 flush 既有的 checkpoint，不輸出任何訊息。若同一個目錄已有啟用 hooks 的 setup-work 安裝，journal 交給該安裝寫入，不會重複。
+plugin 會載入 skills、agents 與 `hooks/hooks.json`，但不會修改你的 CLAUDE.md。若使用共用知識庫，在 CLAUDE.md 加入指向 vault 的 `memory.md` 與 `AGENTS.md` 的簡短讀取指引。要讓每輪結束時寫入 journal，需在 `~/.claude/settings.json` 的 `env` 設定 `MEMORY_VAULT`（知識庫的絕對路徑）；沒設定時 hook 只會 flush 既有的 checkpoint，不輸出任何訊息。若同一個目錄已有啟用 hooks 的 setup-work 安裝，journal 交給該安裝寫入，不會重複。
 
 ### B. setup-work 腳本
 
@@ -72,7 +72,7 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 | `--scope` | `project`（預設）或 `user`。 |
 | `--hooks` | 啟用事件 hooks。之後更新時會沿用。 |
 | `--mods` | 啟用 `mods/` 下的 Claude Code Mods。只限 user scope 且平台含 claude：把 `<target>/.aget/plugin/mods/<name>` 加進 `~/.claude/settings.json` 的 `env.CLAUDE_CODE_PLUGIN_DIRS`，保留原有路徑。之後更新時會沿用。 |
-| `--vault` | 每輪 journal 要寫入的知識庫路徑。 |
+| `--vault` | 共用知識庫的絕對路徑；兩宿主的受管理規範會引用 `memory.md` 與 `AGENTS.md`，啟用 hooks 時也作為 journal 寫入位置。後續更新沿用。 |
 | `--check` | 只檢查是否需要更新，不寫入。 |
 
 安裝內容：
@@ -80,7 +80,7 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 - 工具本體放在 `<target>/.aget/plugin`。
 - skills 以 `aget-*` symlink 放進 `.claude/skills` 與 `.agents/skills`。
 - agents 以 `aget-*` 放進 `.claude/agents`。
-- CLAUDE.md／AGENTS.md 只更新 `<!-- aget:work -->` 區塊。
+- CLAUDE.md／AGENTS.md 只更新 `<!-- aget:work -->` 區塊。設定 `--vault` 時，兩宿主沿用同一個記憶入口並依知識庫規範按需讀取；未指定時不加入知識庫路徑。
 - `--mods` 時，Mods 以 plugin 資料夾形式從 `.aget/plugin/mods/` 載入，不會連帶把整個 Aget 以 plugin 身分再載入一次。
 
 手動改過受管理的檔案時，腳本會回報衝突，不會覆寫。完整行為見 [runtime](docs/runtime.md)。
