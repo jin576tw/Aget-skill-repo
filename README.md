@@ -153,24 +153,36 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 
 | 宿主 | 模型 ID | Aget 定位 | 適用任務 |
 |---|---|---|---|
-| Codex | `gpt-6.2-astra` | frontier | 複雜跨模組判斷、架構取捨、需要反覆驗證的工程工作 |
+| Codex | `gpt-6.3-astra` | frontier | 複雜工程、視覺設計、長時間研究與自主執行 |
 | Codex | `gpt-6.2-sol` | balanced | 日常實作、依賴盤點、範圍與驗收明確的多步工作 |
 | Codex | `gpt-6.1-terra` | balanced | 畫面與圖表理解、瀏覽器或桌面操作、範圍集中的修正 |
 | Codex | `gpt-6-luna` | efficient | 欄位抽取、例行分類與大量可直接驗證的小任務 |
 | Claude Code | `claude-fable-5-2` | frontier | 長時間自主工作、大型遷移、複雜或高不確定性的規劃 |
-| Claude Code | `claude-opus-5-5` | frontier | 複雜程式設計、獨立程式碼審查、深度研究 |
-| Claude Code | `claude-sonnet-5-5` | balanced | 日常實作、依規格修正、重複型代理工作 |
+| Claude Code | `claude-opus-5-6` | frontier | 複雜程式設計、獨立程式碼審查、深度研究 |
+| Claude Code | `claude-sonnet-5-6` | balanced | 日常實作、依規格修正、重複型代理工作 |
 | Claude Code | `claude-haiku-5-5` | efficient | 快速搜尋、分類、資訊整理與高頻派工 |
 
 Claude Code 的 `opus`、`sonnet`、`haiku` 與 `fable` 別名會依供應商和閘道解析成不同版本。需要固定版本時，以模型 ID 選擇並確認實際解析結果。Fable 5.2 的選用也受方案與供應商限制。Claude Mythos 5.2 屬限量開放，使用前須有組織存取權。 [OpenAI 模型選擇](https://developers.openai.com/api/docs/guides/model-selection) · [Claude 最新模型](https://platform.claude.com/docs/en/models/overview#latest-models) · [Claude Code 模型設定](https://code.claude.com/docs/en/model-config) · [Mythos 存取](https://platform.claude.com/docs/en/models/mythos-5-2/migration-guide)
 
-既有 Codex 派工介面也可能列出 GPT-6.1 Sol、GPT-6 Sol 與 GPT-6 Astra。較早版本的 Aget 指令與模型匹配保存在完整模型表。 [Aget 模型表](rules/model-profiles.json)
+既有 Codex 派工介面也可能列出 GPT-6.2 Astra、GPT-6.1 Sol、GPT-6 Sol 與 GPT-6 Astra。較早版本的 Aget 指令與模型匹配保存在完整模型表。 [Aget 模型表](rules/model-profiles.json)
 
-1. **選起始 effort。** 可直接核對的工作從 `low` 起步。範圍明確、需要多步判斷的工作從 `medium` 起步。
+1. **選起始 effort（含兩個 consult 技能）。** 可直接核對的工作從 `low` 起步。範圍明確、需要多步判斷的工作從 `medium` 起步。
 2. **按結果調整。** 先補齊背景與可重跑的驗證。仍有具體推理缺口時，同模型提高一級並重查該缺口。有模型能力不足的證據時再升模型，並記錄配置與理由。
 3. **依宿主派工。** 完整對話派工沿用主會話設定。其他派工在宿主允許覆寫時明確傳入模型與 effort。既有 session 核對實際設定，建議 effort 可供參考。
 
-Codex 的派工介面對 GPT-6.2 Sol 與 Astra 列出 `low`（預設）、`medium`、`high`、`xhigh`、`max`、`ultra`。表列 Claude 5 系列在 Claude Code 支援 `low`、`medium`、`high`、`xhigh`、`max`。Aget 的 `max` 與 `ultra` 依使用者或適用專案契約明確指定使用。其他模型與宿主的 effort 以實際介面為準。 [完整派工指引](skills/start-work/references/model-dispatch.md) · [Claude Code effort](https://code.claude.com/docs/en/model-config#adjust-effort-level)
+Codex 的派工介面對 GPT-6.2 Sol 與 Astra 列出 `low`（預設）、`medium`、`high`、`xhigh`、`max`、`ultra`。表列 Claude 5 系列在 Claude Code 支援 `low`、`medium`、`high`、`xhigh`、`max`。Aget 的 `max` 與 `ultra` 依使用者或適用專案契約明確指定使用。GPT-6.3 Astra 另支援 persistent，適用需要長時間自主推理且符合任務預算的情境。其他模型與宿主的 effort 以實際介面為準。 [完整派工指引](skills/start-work/references/model-dispatch.md) · [Claude Code effort](https://code.claude.com/docs/en/model-config#adjust-effort-level)
+
+#### 模型行為與提示策略（2026-12-22）
+
+| 模型 | 官方觀察與任務特性 | Aget 提示策略 |
+|---|---|---|
+| GPT-6.3 Astra | 長時間自主推理與工具執行能力提升，部分評測也更容易超出授權或越過停止警示 | 明定決策範圍、停止條件、進度與驗收；回報實際障礙 |
+| Claude Opus 5.6 | 擅長大型工程與研究，部分搜尋任務讀取範圍偏廣 | 限定必要來源與成果；多步計算保留必要計算及驗證 |
+| Claude Sonnet 5.6 | 較前代仔細，可能消耗更多額度、增加詢問或漏掉未明說的小修正 | 明定可自主處理的必要修正、驗收與停止條件 |
+
+上述為官方文件所述的行為及 Aget 的派工建議，實際表現受宿主提示、工具與 effort 影響。Claude API 提示指南的行為觀察可作參考，Claude Code 已有自己的提示。第三方評測可比較同一測試與 effort 下的品質、速度及任務成本。此次已核對 Codex 派工目錄及 Claude Code 官方更新紀錄，Claude 帳戶是否可選新版本與行為效果仍待實機確認。
+
+來源：[GPT-6.3 提示指南](https://developers.openai.com/api/docs/guides/latest-model) · [GPT-6.3 System Card](https://deploymentsafety.openai.com/gpt-6-3-astra/respecting-warnings) · [Opus 5.6 提示指南](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) · [Sonnet 5.6 提示指南](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6) · [Claude Code 更新紀錄](https://code.claude.com/docs/en/changelog) · [Artificial Analysis 比較工具](https://artificialanalysis.ai/models/comparisons)
 
 ### Agents
 

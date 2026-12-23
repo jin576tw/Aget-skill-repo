@@ -36,32 +36,32 @@ Codex 是協調者、驗證者與最終決策者；Claude 是外部顧問。Clau
 
 使用者指定模型或 effort 時以使用者為準；否則：
 
-| 模式 | 用途 | 預設 |
+| 模式 | 用途 | 預設模型 |
 |---|---|---|
-| review | Code／Critical review、重構評估 | `opus` + `high` |
-| architecture | 挑戰 Codex 的設計、方案比較、API／framework 設計 | `opus` + `high` |
-| debug | 複雜除錯推理 | `opus` + `high` |
-| debate | Codex 立場 vs Claude 對抗審查，最多 2 次呼叫 | `opus` + `high` |
-| second-opinion | 快速第二意見、小型 trade-off、命名、簡單檢查 | `sonnet` + `medium`（深度問題改 opus/high） |
+| review | Code／Critical review、重構評估 | `opus` |
+| architecture | 挑戰 Codex 的設計、方案比較、API／framework 設計 | `opus` |
+| debug | 複雜除錯推理 | `opus` |
+| debate | Codex 立場 vs Claude 對抗審查，最多 2 次呼叫 | `opus` |
+| second-opinion | 快速第二意見、小型 trade-off、命名、簡單檢查 | `sonnet`（深度問題改 opus） |
 | implement | 僅在使用者明確要求「讓 Claude 修改／implement」時 | 依任務 |
 
 **版本優先**：`opus`／`sonnet` 是指向該系列最新版的別名；需要固定版本時，從 [model-profiles.json](../../rules/model-profiles.json) 選同系列最新的模型 ID。最新版不可用時改用同系列下一個較舊版本重試一次，並在回報寫明原選模型、錯誤與實際使用模型。
 
 ### Effort（與模型分開判斷）
 
-`--effort` 可選 `low`／`medium`／`high`／`xhigh`／`max`。模型決定能力；effort 決定單次推理深度，兩者獨立選：小範圍但推理刁鑽可用 `sonnet` + `high`；大範圍但只需逐項核對可用 `opus` + `medium`。
+`--effort` 可選 `low`／`medium`／`high`／`xhigh`／`max`。模型決定能力；effort 決定單次推理深度，兩者獨立選，依 [模型派工準則](../start-work/references/model-dispatch.md) 起步與升級。
 
 | Effort | 何時用 |
 |---|---|
-| low | 機械式確認（已知訊息、格式、命名 sanity check） |
-| medium | 範圍明確、推理步驟少（單一函式、文件 review、快速第二意見） |
-| high | 多步推理、方案比較、追蹤資料流；多數 consultation 的預設 |
-| xhigh | 出錯代價高（security、production-critical bug、debate），或 `high` 結果矛盾／過淺 |
-| max | 只在使用者明確要求時 |
+| low | 可直接核對的工作（已知訊息、格式、命名 sanity check）從此起步 |
+| medium | 需要多步判斷的工作從此起步 |
+| high | medium 結果仍有具體推理缺口時升一級 |
+| xhigh | high 結果仍有具體推理缺口時升一級 |
+| max | 依使用者或適用專案契約明確指定使用 |
 
 - **一律明確傳 `--effort`**，不繼承使用者的 session 預設。
 - 使用者指定 effort 優先；CLI 不接受時回報，不自動降級。
-- 升級一次只升一步：Claude 理解了 context 但推理淺 → 同模型提高 effort；缺能力或誤解 context → `sonnet` 換 `opus`。在回報中註明原因。
+- 結果不足時先補上下文與可重跑的驗證；仍有具體推理缺口才依支援等級提高一級 effort 並重查該缺口；有能力不足的證據才升模型。在回報中註明原因。
 
 各模式的 prompt 範本與必要欄位見 [references/prompts.md](references/prompts.md)，呼叫前讀取對應段落。
 
@@ -77,7 +77,7 @@ Codex 是協調者、驗證者與最終決策者；Claude 是外部顧問。Clau
    cat > "$prompt_file" <<'CLAUDE_PROMPT'
    ...prompt...
    CLAUDE_PROMPT
-   claude -p --model opus --effort high --tools "Read,Glob,Grep" \
+   claude -p --model <model-id> --effort <level> --tools "Read,Glob,Grep" \
      < "$prompt_file" > "$prompt_file.out" 2> "$prompt_file.err"
    echo "exit=$?"
    ```
@@ -98,7 +98,7 @@ Codex 是協調者、驗證者與最終決策者；Claude 是外部顧問。Clau
 
 ## Debate 限制
 
-Codex 立場 → Claude 對抗審查 → Codex 評估反駁 →（必要時）第二輪 Claude → Codex 綜合。預設 `opus` + `high`，高風險議題可 `xhigh`；最多 2 次 Claude 呼叫，使用者明確要求才多輪。
+Codex 立場 → Claude 對抗審查 → Codex 評估反駁 →（必要時）第二輪 Claude → Codex 綜合。模型預設 `opus`，effort 依上述準則起步與逐級調整；最多 2 次 Claude 呼叫，使用者明確要求才多輪。
 
 ## Implementation mode
 
@@ -106,5 +106,5 @@ Codex 立場 → Claude 對抗審查 → Codex 評估反駁 →（必要時）�
 
 1. Codex 界定可修改的檔案範圍與驗收條件，寫進 prompt。
 2. Claude 修改期間，Codex 不修改同一批檔案。
-3. 呼叫：`claude -p --model <m> --effort <e> --tools "Read,Glob,Grep,Edit,Write" --permission-mode acceptEdits < "$prompt_file"`；除非使用者同意，不給 Bash。effort 依改動的推理難度選，機械式修改用 `medium`。
+3. 呼叫：`claude -p --model <m> --effort <e> --tools "Read,Glob,Grep,Edit,Write" --permission-mode acceptEdits < "$prompt_file"`；除非使用者同意，不給 Bash。effort 依改動的推理難度選，機械式修改從 `low` 起步。
 4. 完成後 Codex 檢視 `git diff`（確認未超出範圍）、執行測試並自行做最終驗證。

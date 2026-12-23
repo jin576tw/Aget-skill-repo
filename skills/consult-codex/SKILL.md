@@ -47,12 +47,12 @@ Claude Code 是協調者、路由者、驗證者與最終決策者；Codex 是�
 
 ### Effort（與模型分開判斷）
 
-模型決定能力與 context 容量；effort（`model_reasoning_effort`）決定單次推理深度。兩者獨立選：範圍小但推理刁鑽 → Luna／Terra + `high`；範圍大但只需逐項核對 → 較大模型 + `medium`。
+模型決定能力與 context 容量；effort（`model_reasoning_effort`）決定單次推理深度。兩者獨立選，effort 遵循 [模型派工準則](../start-work/references/model-dispatch.md)：可直接核對的工作從 `low` 起，需要多步判斷的工作從 `medium` 起。
 
 - **一律明確傳 `-c 'model_reasoning_effort="<level>"'`**，不繼承 `~/.codex/config.toml`（使用者預設可能是 `low`）。
 - 使用者指定 effort 優先；模型不支援該 level 時回報，不自動降級。
-- 常用 `low`／`medium`／`high`；`xhigh` 只給 critical、security、debate 或 `high` 已不足的情況；`max`／`ultra` 僅在使用者要求時使用。
-- 升級時先判斷不足的原因：模型理解了 context 但推理淺 → 同模型提高一級 effort；缺能力或 context → 換大一級模型。一次只升一步。
+- 依宿主支援等級逐級升到 `high`、`xhigh`；`max`／`ultra` 依使用者或適用專案契約明確指定使用。
+- 結果不足時先補上下文與可重跑的驗證；仍有具體推理缺口才依支援等級提高一級 effort 並重查該缺口；有能力不足的證據才升模型。
 
 各模式預設與 Luna／Terra／Sol、effort 的完整準則見 [references/model-routing.md](references/model-routing.md)，無法立即判斷時讀取。回報時說明選了哪個模型、effort 與一句理由。
 
@@ -69,7 +69,7 @@ Claude Code 是協調者、路由者、驗證者與最終決策者；Codex 是�
    cat > "$prompt_file" <<'CODEX_PROMPT'
    ...prompt...
    CODEX_PROMPT
-   codex exec -m <model-id> -c 'model_reasoning_effort="high"' \
+   codex exec -m <model-id> -c 'model_reasoning_effort="<level>"' \
      -s read-only --ephemeral -C "<repo>" \
      -o "$prompt_file.out" - < "$prompt_file" > "$prompt_file.log" 2>&1
    echo "exit=$?"
@@ -91,7 +91,7 @@ Claude Code 是協調者、路由者、驗證者與最終決策者；Codex 是�
 
 ## Debate 限制
 
-預設 Sol + `high`（高風險議題可 `xhigh`）。Claude 立場 → Codex 對抗審查 → Claude 評估反駁 →（必要時）第二輪 Codex → Claude 綜合。最多 2 次 Codex 呼叫；使用者明確要求才多輪。
+模型預設 Sol，effort 依上述準則起步與逐級調整。Claude 立場 → Codex 對抗審查 → Claude 評估反駁 →（必要時）第二輪 Codex → Claude 綜合。最多 2 次 Codex 呼叫；使用者明確要求才多輪。
 
 ## Implementation mode
 
@@ -99,5 +99,5 @@ Claude Code 是協調者、路由者、驗證者與最終決策者；Codex 是�
 
 1. Claude 界定可修改的檔案範圍與驗收條件，寫進 prompt。
 2. Codex 修改期間，Claude 不修改同一批檔案。
-3. 呼叫改用 `-s workspace-write`（不使用 `--dangerously-bypass-approvals-and-sandbox`）；effort 依改動的推理難度選，機械式修改用 `medium`。
+3. 呼叫改用 `-s workspace-write`（不使用 `--dangerously-bypass-approvals-and-sandbox`）；effort 依改動的推理難度選，機械式修改從 `low` 起步。
 4. 完成後 Claude 檢視 `git diff`（確認未超出範圍）、執行測試並自行做最終驗證。

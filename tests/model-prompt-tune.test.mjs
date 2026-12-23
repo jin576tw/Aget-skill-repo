@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const profiles = JSON.parse(fs.readFileSync(path.join(root, "rules/model-profiles.json"), "utf8"));
 const expected = new Map([
+  ["gpt-6.3-astra", "frontier"], ["claude-opus-5-6", "frontier"], ["claude-sonnet-5-6", "balanced"],
   ["claude-opus-4-8", "frontier"], ["claude-sonnet-5", "balanced"],
   ["claude-opus-5", "frontier"], ["claude-opus-5-5", "frontier"],
   ["claude-fable-5-2", "frontier"],
