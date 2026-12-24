@@ -13,18 +13,16 @@
 | 工具 | 保留責任 |
 |---|---|
 | [angular-conventions](../skills/angular-conventions/SKILL.md) | Angular Standalone Components 通用開發慣例。TRIGGER when 使用者進行 Angular 開發、建立新元件、討論元件架構。提供元件結構、生命週期、依賴注入等通用模式。 |
-| [angular-testing](../skills/angular-testing/SKILL.md) | 撰寫及驗證 Angular（沿用專案 Jasmine／TestBed 或其他既有 runner） 的單元／元件或 API 測試，按需求建立行為證據。 |
+| [unit-testing](../skills/unit-testing/SKILL.md) | Angular、Vue、Java 的單元、元件與 API 測試；沿用專案 runner，按技術棧只讀對應參考。 |
 | [ask-arxiv](../skills/ask-arxiv/SKILL.md) | 查詢近期 arXiv 原始論文，為設計或技術選擇尋找研究支持、反證與可實作方法，或核對論文及他人引用的研究說法。適用於 /ask-arxiv、$ask-arxiv、「找論文支持」「核對研究數字」「有沒有近期實驗證據」等需求；一般除錯、API 用法或純概念解說不自動啟動文獻研究。 |
 | [bsd-report](../skills/bsd-report/SKILL.md) | 依指定格式與截圖產生 BSD 測報 Word 文件，適用需要該報告樣式的交付。 |
 | [consult-claude](../skills/consult-claude/SKILL.md) | Codex 明確需要 Claude 的獨立意見時才呼叫；預設唯讀，外部結果須由 Codex 驗證，失敗不冒充 Claude 回覆。 |
 | [consult-codex](../skills/consult-codex/SKILL.md) | Claude Code 明確需要 Codex 的獨立意見時才呼叫；按風險選最小可靠模型，預設唯讀，外部結果須由 Claude 驗證。 |
 | [docx](../skills/docx/SKILL.md) | "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', or requests to produce professional documents with formatting like tables of contents, headings, page numbers, or letterheads. Also use when extracting or reorganizing content from .docx files, inserting or replacing images in documents, performing find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a 'report', 'memo', 'letter', 'template', or similar deliverable as a Word or .docx file, use this skill. Do NOT use for PDFs, spreadsheets, Google Docs, or general coding tasks unrelated to document generation." |
 | [error-first-debug](../skills/error-first-debug/SKILL.md) | 診斷 bug、例外、錯誤資料或效能異常（變慢、逾時、資源暴增），以實際證據辨識根因與修正效果；使用者要查原因或找根因時，即使線索不足，也在搜檔、下結論或追問前先載入。純新功能開發或規格撰寫不需載入。 |
-| [find-skills](../skills/find-skills/SKILL.md) | 當目前任務確實缺乏所需專業能力時，查找可用 skill 或 plugin 並核對其適用性。 |
 | [frontend-design](../skills/frontend-design/SKILL.md) | Create distinctive, production-grade frontend interfaces with high design quality. Use this skill when the user asks to build web components, pages, artifacts, posters, or applications (examples include websites, landing pages, dashboards, React components, HTML/CSS layouts, or when styling/beautifying any web UI). Generates creative, polished code and UI design that avoids generic AI aesthetics. |
 | [handover](../skills/handover/SKILL.md) | 保存或讀取跨 Agent 的任務接續，處理明確暫停、里程碑及完成後的知識蒸餾與結案；一般問答不建立 handover。 |
 | [java-explain](../skills/java-explain/SKILL.md) | 解說 Java 程式碼、語言機制（如 CompletableFuture、Stream、泛型、並行）與實際行為時，在讀檔回答前先載入，依讀者程度（新手到資深）調整說法。非 Java 程式碼或要修改程式時不使用。 |
-| [java-testing](../skills/java-testing/SKILL.md) | 撰寫及驗證 Java（沿用 JUnit／Mockito／AssertJ／MockMvc 等專案設定） 的單元／元件或 API 測試，按需求建立行為證據。 |
 | [jira-fix-comment](../skills/jira-fix-comment/SKILL.md) | 依已驗證的修正整理 Jira 留言草稿；使用者已明確授權張貼時發布並核對結果。 |
 | [jira-get-attachments](../skills/jira-get-attachments/SKILL.md) | 讀取任務相關的 Jira 附件、截圖與文件，核對實際功能入口及問題證據。 |
 | [jspdf-autotable-worker](../skills/jspdf-autotable-worker/SKILL.md) | jsPDF + jspdf-autotable 報表 PDF 產生慣例（多在 Angular Web Worker 內執行）。TRIGGER when 使用者要調整 *-pdf-worker.ts、autoTable 欄寬/換行/對齊、PDF 報表版面跑版、表頭多行文字、或回報「PDF 欄位置中/靠左」「欄寬不自然」「換行怪異」「PDF 截圖看不到線」等症狀。 |
@@ -41,8 +39,6 @@
 | [tdd](../skills/tdd/SKILL.md) | 在使用者要求 test-first／TDD，或適用專案採用 TDD 時，以行為測試驅動開發。 |
 | [verify](../skills/verify/SKILL.md) | 執行並觀察變更後的實際行為，核對修正、功能或交付是否符合需求。 |
 | [vue-conventions](../skills/vue-conventions/SKILL.md) | Vue 2 / Nuxt 2 / BootstrapVue 開發慣例與視覺 bug 除錯模式（既有 Vue 專案）。TRIGGER when 使用者在 Vue 2 / Nuxt / BootstrapVue 專案開發頁面、修視覺 bug（欄位凍結、遮蓋、破版、定位）、或需要定位 Vue 頁面入口。DO NOT TRIGGER when 純測試撰寫（用 vue-testing）。 |
-| [vue-testing](../skills/vue-testing/SKILL.md) | 撰寫及驗證 Vue（依實際 Vue 版本選相容的測試工具） 的單元／元件或 API 測試，按需求建立行為證據。 |
-| [web-design-guidelines](../skills/web-design-guidelines/SKILL.md) | Review UI code for Web Interface Guidelines compliance. Use when asked to "review my UI", "check accessibility", "audit design", "review UX", or "check my site against best practices". |
 | [xlsx](../skills/xlsx/SKILL.md) | "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .csv, or .tsv file (e.g., adding columns, computing formulas, formatting, charting, cleaning messy data); create a new spreadsheet from scratch or from other data sources; or convert between tabular file formats. Trigger especially when the user references a spreadsheet file by name or path — even casually (like \"the xlsx in my downloads\") — and wants something done to it or produced from it. Also trigger for cleaning or restructuring messy tabular data files (malformed rows, misplaced headers, junk data) into proper spreadsheets. The deliverable must be a spreadsheet file. Do NOT trigger when the primary deliverable is a Word document, HTML report, standalone Python script, database pipeline, or Google Sheets API integration, even if tabular data is involved." |
 
 ## 合併的 skill 入口
@@ -63,6 +59,8 @@
 - [worker](../agents/worker.md)：依 Execution Brief 實作與測試，代替不需要額外工具的 general-purpose 派工。
 
 2026-12-24 由五個收斂：code-reviewer、spec-reviewer 工具與回報契約相同，合併為 reviewer；test-writer 擴充為 worker；honey 移除，由主會話使用 handover 與 llm-wiki-maintainer，因為主會話已有任務脈絡。spec-writer 的方法留 spec-conventions；plan-formatter 的判斷留 start-work。
+
+同日合併 skills：angular／java／vue-testing → unit-testing；web-design-guidelines → frontend-design；plan-conflict-discussion → plan-coord 參考檔；移除 find-skills，由宿主搜尋取代。start-plan 與 plan-coord 重複的 session 登記規則改為一份共用參考。
 
 ## 移除 commands 的責任
 
@@ -96,9 +94,13 @@ plan-board、2 個既有 hooks 的 PowerShell 已移除；BSD 打包由 Node pac
 - `skills/start-work/references/execution-brief.md`
 - `skills/angular-conventions/component-patterns.md`
 - `skills/angular-conventions/form-value-gotchas.md`
-- `skills/angular-testing/ac-tagging.md`
-- `skills/angular-testing/component-patterns.md`
-- `skills/angular-testing/unit-patterns.md`
+- `skills/unit-testing/references/ac-tagging.md`
+- `skills/unit-testing/references/angular-unit.md`
+- `skills/unit-testing/references/angular-component.md`
+- `skills/unit-testing/references/vue-unit.md`
+- `skills/unit-testing/references/vue-component.md`
+- `skills/unit-testing/references/java-unit.md`
+- `skills/unit-testing/references/java-mockmvc.md`
 - `skills/ask-arxiv/agents/openai.yaml`
 - `skills/bsd-report/docx-structure.md`
 - `skills/bsd-report/examples.md`
@@ -165,9 +167,6 @@ plan-board、2 個既有 hooks 的 PowerShell 已移除；BSD 打包由 Node pac
 - `skills/error-first-debug/root-cause-patterns.md`
 - `skills/frontend-design/LICENSE.txt`
 - `skills/java-explain/explain-patterns.md`
-- `skills/java-testing/ac-tagging.md`
-- `skills/java-testing/mockmvc-patterns.md`
-- `skills/java-testing/unit-patterns.md`
 - `skills/jspdf-autotable-worker/verification-harness.md`
 - `skills/pdf/LICENSE.txt`
 - `skills/pdf/forms.md`
@@ -202,9 +201,6 @@ plan-board、2 個既有 hooks 的 PowerShell 已移除；BSD 打包由 Node pac
 - `skills/tdd/tests.md`
 - `skills/vue-conventions/bootstrapvue-gotchas.md`
 - `skills/vue-conventions/page-entry-lookup.md`
-- `skills/vue-testing/ac-tagging.md`
-- `skills/vue-testing/component-patterns.md`
-- `skills/vue-testing/unit-patterns.md`
 - `skills/xlsx/LICENSE.txt`
 - `skills/xlsx/scripts/office/helpers/__init__.py`
 - `skills/xlsx/scripts/office/helpers/merge_runs.py`

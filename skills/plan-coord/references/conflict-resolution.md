@@ -1,11 +1,6 @@
----
-name: plan-conflict-discussion
-description: 多 session plan board 任務遇到跨任務衝突、契約與現況不符或多個合理方案時，協助任務執行者回報場控，並由場控蒐證、取得獨立第二意見及裁定。單純除錯或既有契約可直接回答的問題不使用。
----
+# 衝突回報與裁定
 
-# Plan conflict discussion
-
-適用於共用 plan board 的任務。先讀當前 board 的 Locked Contract、Mutable Progress、專案規範及本次使用者授權；本 skill 不擴張它們。沒有 COORD 角色時，先由 board 持有者指定協調者，不讓多個任務各自發布互相矛盾的裁定。
+適用於共用 plan board 的跨任務衝突、契約與現況不符或多個合理方案；單純除錯或契約可直接回答的問題不使用。先讀當前 board 的 Locked Contract、Mutable Progress、專案規範及本次使用者授權；本文件不擴張它們。沒有 COORD 角色時，先由 board 持有者指定協調者，不讓多個任務各自發布互相矛盾的裁定。
 
 ## 升級路徑
 

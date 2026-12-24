@@ -1,4 +1,4 @@
-# AC Tagging（angular）
+# AC Tagging
 
 ## 追溯契約
 
@@ -8,6 +8,14 @@
 it('AC-01: 必填欄位為空時顯示錯誤', () => {
   // Arrange / Act / Assert：驗證 AC-01 的預期行為
 });
+```
+
+```java
+@Test
+@DisplayName("AC-01: 缺少 messageEvents 時保留既有資料")
+void preservesDataWhenMessageEventsMissing() {
+    // Arrange / Act / Assert：驗證 AC-01 的預期行為
+}
 ```
 
 範例僅展示命名，實際測試必須包含有效斷言。編號可放在測試名稱、Java DisplayName、metadata 或明確測試映射；不要求方法名與註解重複同一編號，專案已有要求則沿用。

@@ -5,34 +5,30 @@ description: 凡是要改動專案檔案的開發需求（新增或修改功能�
 
 # start-work
 
-## 完成目標
+交付使用者要求的行為與可核對驗證，保留既有變更及已接受的決策。
 
-交付使用者要求的行為與可核對驗證，保留既有變更及已接受的決策。主會話依共用開發契約主動判斷派工，執行方式依任務契約與技術依賴決定；不在通用規範固定模型、Agent 或單一 AC 回合。
+## 開始
 
-## 判斷與驗收
+- 清楚集中的需求直接處理；跨 session、共享依賴或多項交付需要協調時用 start-plan。已有計畫則接續，不重做已完成的目標。
+- 只補足會改變交付的資訊。需求未定義的規則（如比對方式、欄位、錯誤格式）不自行擴充，採不增加行為的解讀並回報待確認。沿用已有授權；不可逆操作或外部發布依適用授權處理。
+- 適用已核准 SA 時，核對順序、欄位、訊息與驗收條件，避免照錯誤 spec 做也判通過。
 
-- 清楚集中的需求直接處理；跨 session、共享依賴或多項交付需要持久協調時，使用 start-plan。已有計畫則接續，不重做 intake 或已完成目標。
-- 已使用共用用量帳本時，board 任務依 start-plan 登記執行區間；一般工作依 [usage attribution](../../docs/runtime.md#usage-attribution) 登記 `start-unplanned`／`end-unplanned`，以已核對的宿主 session 及本機帳號別名為準；Claude 帳號已用 `bind-account` 綁定時由紀錄自動歸帳，不必為帳號另行登記。帳號、任務或 session 切換時結束舊區間，缺證保留未知。
-- 新派工或獨立額外模型呼叫前，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 核對實際執行工具及帳號的剩餘預算與預估成本，使用 board `usageControl` 或一般工作 `dispatch-check`。只有已設定月預算的帳號啟用 進度超前／80% 提醒，以及大型任務（估算達月預算 20%）與 100% 的新派工確認；已在進行中的工作仍依剩餘驗收及原派工上限管理。未知帳號或帳本不可用記警告，需超額時保存實際使用者授權，不自動換模型。
-- 任務開始依 [模型派工](references/model-dispatch.md) 評估規模並主動派工；有獨立子任務的中型需求及大型跨模組／多階段需求，在宿主允許且有授權時拆解並委派，可並行則並行。主會話保留整合及驗收責任。
-- 未知只補足會改變交付的資訊；需求未定義的規則（如比對方式、欄位、錯誤格式）不自行擴充，採不增加行為的解讀並回報待確認。沿用已有授權，不在每個環節重複確認。需不可逆操作、外部發布或決策缺口時依適用授權處理。
-- 需求／spec 與實作、測試保持可追溯。適用已核准 SA 時核對順序、欄位、訊息、驗收條件，避免照錯誤 spec 做也判通過。
-- 依變更風險驗證實際行為與相關回歸。使用 tdd 時維持 test-first；不為純文件、低風險可逆調整制造無意義測試。
-- GUI／CSS 的可見行為須在實際頁面觀察；mock 的證据不能冒充真實後端整合。驗證不可用則記錄具體缺口，仍完成不受影響的工作。
-- 自審與獨立審查分開；有獨立性要求時不能用主會話自審冒充。委派或跨 session 時以 [Execution Brief](references/execution-brief.md) 提供目標、scope、不可改行為、Context、AC、驗證與 Done；可引用既有 spec／board，不以角色存在作觸發理由。
-- 執行者在授權範圍內完成實作、適用驗證及本次變更造成的失敗修復；回報證據與缺口。控場者核對任務結果、必要整合與 review，子任務完成不代表全案完成。
-- 里程碑、暫停及接續使用 handover；全案完成後依其 finalize 契約結案。測試通過本身不等於需求或知識蒸餾完成。
+## 派工
 
-## 探索與測試派工
+- 小型集中工作由主會話直接完成。需要委派時依 [模型派工](references/model-dispatch.md) 選擇 Agent 與模型，以 [Execution Brief](references/execution-brief.md) 交代目標、範圍、驗收與 Done；可引用既有 spec／board。
+- 探索回報入口、呼叫鏈、可定位證據與未知，並標示未執行的檢查。
+- 執行者完成實作、適用驗證及本次變更造成的失敗修復；主會話核對結果、整合與必要 review。子任務完成不代表全案完成，自審不冒充獨立審查。
+- 帳號已設月預算時，大型派工或額外模型呼叫前先核對剩餘預算（`dispatch-check` 或 board `usageControl`），需超額時取得使用者授權；用量登記與規則見 [monthly account control](../../docs/runtime.md#monthly-account-control)。
 
-- 已知的單一檔案可直接讀取。搜尋、盤點、讀 log／歷程與跨檔定位依專案及宿主的派工規則執行。交付探索問題、輸入與範圍。以實際程式為準，回傳入口、呼叫鏈、可定位證據與未知，並標示未執行的檢查。需要強制唯讀時使用宿主限制或具唯讀工具清單的入口，並核對實際權限。
-- 以 [Execution Brief](references/execution-brief.md) 限定測試範圍、可改檔案與驗收。依技術棧使用 angular-testing、java-testing、vue-testing 或 playwright-patterns，沿用適用的測試環境與 runner，按需授予寫入與執行工具。斷言須能辨識實際行為失敗。回報實際命令、結果、mock 邊界與缺口。修復本次測試變更造成的失敗並重跑；需超出範圍修改產品碼時，回報影響與所需決策。缺執行能力時標示未執行。
-- 派工交代目標、範圍與驗收。回報交代結果、證據與缺口。
+## 驗證
 
-測試依 Brief 保留既有行為及限制，使用專案支援的 harness 與執行環境，並以實跑結果完成驗收。埠與測試輪次依任務及專案需要選擇。
+- 依變更風險驗證實際行為與相關回歸；固定的檢查命令用 verify 的腳本一次跑完。要求 test-first 時用 tdd；不為純文件或低風險可逆調整製造無意義測試。
+- 測試依技術棧使用 unit-testing 或 playwright-patterns，沿用專案的 runner。斷言須能辨識實際行為失敗。需超出範圍修改產品碼時，回報影響與所需決策。
+- GUI／CSS 的可見行為須在實際頁面觀察；mock 不能冒充真實後端整合。無法驗證時記錄具體缺口，仍完成不受影響的工作。
+
+里程碑、暫停及接續用 handover；全案完成後依其 finalize 結案。
 
 ## 按需參考
 
-[任務判斷](references/task-routing.md)、[交付與票務](references/delivery.md)。技術棧、debug、review、文件能力直接按目前需求選用；不預載整份工具庫。
-
-測試與驗收前讀 [測試預算與驗收](../verify/references/test-budget.md)。委派任何 subagent 前讀 [模型派工](references/model-dispatch.md)；既有宿主與使用者授權仍是委派前提。
+- [任務判斷](references/task-routing.md)、[交付與票務](references/delivery.md)。
+- [測試預算與驗收](../verify/references/test-budget.md)：付費測試、plan-board 任務或需要正式驗收時。

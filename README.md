@@ -2,7 +2,7 @@
 
 最近異動時間：2026-11-19 12:48（UTC+08:00）
 
-給 Claude Code 與 Codex 使用的開發工具庫：36 個 skills、3 個 Agents、Node 腳本與選用 hooks。
+給 Claude Code 與 Codex 使用的開發工具庫：31 個 skills、3 個 Agents、Node 腳本與選用 hooks。
 
 安裝後不需要每次先執行初始化指令，也不必記指令名稱。直接用自然語言提出需求（例如「修正登入頁錯誤訊息」「幫我找這個設計的論文佐證」），模型會依 skill 的 description 自動選用；也可以手動點名。
 
@@ -95,8 +95,7 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 |---|---|
 | [start-work](skills/start-work/SKILL.md) | 開發需求、bug 修正、接續既有實作。日常開發的主要入口：判斷規劃、技術能力與驗收方式。 |
 | [start-plan](skills/start-plan/SKILL.md) | 需求跨多個 session、有共享依賴或多項交付時，建立或接續 plan-board。小任務不需要。 |
-| [plan-coord](skills/plan-coord/SKILL.md) | 主會話建立或接手整張 plan-board 時，預設擔任 COORD（場控）：核對依賴、認領與預算，分派任務、獨立驗收並回寫看板。 |
-| [plan-conflict-discussion](skills/plan-conflict-discussion/SKILL.md) | plan board 任務遇到跨任務衝突、契約與現況不符或多個合理方案時，回報場控並取得第二意見與裁定。 |
+| [plan-coord](skills/plan-coord/SKILL.md) | 主會話建立或接手整張 plan-board 時，預設擔任 COORD（場控）：核對依賴、認領與預算，分派任務、獨立驗收並回寫看板；也處理跨任務衝突的回報與裁定。 |
 | [handover](skills/handover/SKILL.md) | 暫停或到達里程碑時保存 checkpoint；全部完成後 finalize，蒸餾知識並清除交接。 |
 | [tdd](skills/tdd/SKILL.md) | 你要求 test-first，或專案本身採用 TDD 時。 |
 | [verify](skills/verify/SKILL.md) | 實際執行變更，觀察行為是否符合需求。 |
@@ -111,15 +110,12 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 | Skill | 何時用 |
 |---|---|
 | [angular-conventions](skills/angular-conventions/SKILL.md) | Angular Standalone 元件的結構、生命週期、依賴注入。 |
-| [angular-testing](skills/angular-testing/SKILL.md) | Angular 單元與元件測試（沿用專案的 Jasmine／TestBed 等 runner）。 |
+| [unit-testing](skills/unit-testing/SKILL.md) | Angular、Vue、Java 的單元、元件與 API 測試，沿用專案的 runner。 |
 | [vue-conventions](skills/vue-conventions/SKILL.md) | Vue 2／Nuxt 2／BootstrapVue 開發與視覺 bug（凍結欄、遮蓋、破版）。 |
-| [vue-testing](skills/vue-testing/SKILL.md) | Vue 單元與元件測試（依 Vue 版本選工具）。 |
-| [java-testing](skills/java-testing/SKILL.md) | Java 單元與 API 測試（JUnit、Mockito、AssertJ、MockMvc）。 |
 | [java-explain](skills/java-explain/SKILL.md) | 依讀者程度解說 Java 程式碼與語言機制。 |
 | [playwright-patterns](skills/playwright-patterns/SKILL.md) | Playwright 瀏覽器／E2E 測試：選擇器、mock、版面斷言。 |
 | [jspdf-autotable-worker](skills/jspdf-autotable-worker/SKILL.md) | jsPDF + autoTable 報表的欄寬、換行、對齊與跑版。 |
-| [frontend-design](skills/frontend-design/SKILL.md) | 設計並實作高品質的網頁介面。 |
-| [web-design-guidelines](skills/web-design-guidelines/SKILL.md) | 依 Web Interface Guidelines 審查 UI、無障礙與 UX。 |
+| [frontend-design](skills/frontend-design/SKILL.md) | 設計並實作高品質的網頁介面；審查 UI、無障礙與 UX。 |
 
 ### 文件與報告
 
@@ -143,7 +139,8 @@ node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hook
 | [jira-get-attachments](skills/jira-get-attachments/SKILL.md) | 讀取 Jira 附件與截圖，確認實際功能入口。需要 Jira connector 或受信任的端點。 |
 | [jira-fix-comment](skills/jira-fix-comment/SKILL.md) | 依已驗證的修正整理 Jira 留言草稿。你明確授權才會張貼。 |
 | [llm-wiki-maintainer](skills/llm-wiki-maintainer/SKILL.md) | 查詢、整理、蒸餾知識庫。 |
-| [find-skills](skills/find-skills/SKILL.md) | 目前能力不足時，查找可用的 skill 或 plugin。 |
+
+舊 skill 對照：`angular-testing`、`java-testing`、`vue-testing` → `unit-testing`；`web-design-guidelines` → `frontend-design`；`plan-conflict-discussion` → `plan-coord`；`find-skills` → 宿主內建的 skill／plugin 搜尋。
 
 ### 模型派工
 
@@ -212,6 +209,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 腳本 | 用途 |
 |---|---|
 | `scripts/setup-work.mjs` | 安裝、更新、檢查（見上方參數表）。 |
+| `scripts/session-brief.mjs` | 開場摘要：目前專案的 git 狀態、未完成的 handover 目標與進行中的看板。選用 `--workspace`、`--vault`。 |
 | `scripts/verify.mjs "<命令>" …` | 一次跑完測試、檢查或建置，只輸出結果摘要與失敗重點，完整輸出存暫存紀錄（verify 使用）。 |
 | `scripts/model-prompt.mjs <model-id>` | 從唯一對照表輸出派工目標模型的精簡指令。 |
 | `scripts/memory.mjs checkpoint` ／ `finalize` | 保存 handover；完成後蒸餾知識、更新 status 並刪除交接。從 stdin 讀 JSON。 |
@@ -219,7 +217,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | `scripts/migrate-handover.mjs` | 把舊格式 handover 轉成新格式。 |
 | `scripts/enable-vault.mjs <vault>` | 在知識庫入口加入 Aget 契約，只需執行一次。 |
 | `scripts/pack-docx.mjs <parts-dir> <out.docx>` | 把 OOXML parts 打包成 .docx（bsd-report 使用）。 |
-| `skills/start-plan/scripts/plan-board.mjs` | plan-board 的查詢、驗證、認領與狀態更新。 |
+| `skills/start-plan/scripts/plan-board.mjs` | plan-board 的查詢、驗證、一次認領（`claim`）與狀態更新。 |
 | `npm test` ／ `npm run check` | 回歸測試，以及套件、manifest、連結與本機 XSD 相依檢查。 |
 
 ### 文件腳本入口
@@ -241,7 +239,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 檔案 | 作用 | 由誰啟用 |
 |---|---|---|
 | `hooks/record.mjs` | 在 Stop、PreCompact、SessionEnd 等事件時 flush 暫存的 checkpoint（不會自動結案），並在每輪 Stop 於 `journal/log.md` 追加一行。 | plugin 的 `hooks/hooks.json`，或 setup 加 `--hooks` |
-| `hooks/model-prompt-tune.mjs` | Claude SessionStart 注入 Claude 家族表；Codex UserPromptSubmit 首次或換模型時注入該模型指令。 | Claude：plugin 的 `hooks/hooks.json` 或 setup 加 `--hooks`；Codex：僅 setup 加 `--hooks`（Codex manifest 不載入 hooks.json） |
+| `hooks/model-prompt-tune.mjs` | Codex UserPromptSubmit 首次或換模型時注入該模型指令。 | 僅 Codex：setup 加 `--hooks`（Codex manifest 不載入 hooks.json） |
 | `hooks/pitfall-guard.mjs` | PreToolUse 時比對 `$MEMORY_VAULT/knowledge/pitfalls.json`，命中就提示，永不阻擋。 | 預設不啟用，需自行加進 settings |
 | `hooks/session-start-context.mjs` | SessionStart 時偵測專案技術棧（package.json、pom.xml）。 | 預設不啟用，需自行加進 settings |
 
@@ -276,7 +274,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 發布來源 | [`main`](https://github.com/jin576tw/Aget-skill-repo/tree/main) |
 | 安裝方式 | B. setup-work：`--scope user --platform both --hooks`，安裝副本在 `~/.aget/plugin` |
 | 同步範圍 | `~/.claude/skills/aget-*`、`~/.claude/agents/aget-*`、`~/.claude/CLAUDE.md` 區塊；`~/.agents/skills/aget-*`、`~/.codex/AGENTS.md` 區塊；兩宿主 hooks |
-| 內容 | 36 個 skills、3 個 Agents |
+| 內容 | 31 個 skills、3 個 Agents |
 | 安裝驗收 | 對目標執行 `setup-work --check`，預期回傳 `SETUP_CURRENT`（changes、removed 皆空）。 |
 
 本版調整：
