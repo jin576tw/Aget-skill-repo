@@ -453,3 +453,48 @@ test("usage intervals follow dispatch, account switches, released claims and reu
   assert.ok(intervals[2].endedAt);
   assert.equal(board({ ...p, action: "hash", task: "A" }).computed, contract);
 });
+
+const session = { name: "worker", host: "claude", sessionId: "session-0001", model: "claude-sonnet-5-5", effort: "medium", source: "host-report" };
+
+test("claim saves ownership, budget and session in one call and returns the new hash", (t) => {
+  const { p, file } = fixture(t);
+  const result = board({ ...p, action: "claim", task: "A", claim: "worker-1", budget, session });
+  assert.equal(result.signal, "TASK_CLAIMED");
+  assert.equal(result.hash, digest(file));
+  assert.equal(result.task.status, "in_progress");
+  assert.equal(result.task.claim, "worker-1");
+  assert.equal(result.task.dispatch.budget_ready, true);
+  assert.equal(result.session.state, "dispatched");
+  assert.equal(board(p).sessions.length, 1);
+});
+
+test("claim lists every missing input at once and leaves the board unchanged", (t) => {
+  const { p, file, text } = fixture(t);
+  assert.throws(() => board({ ...p, action: "claim", task: "B", budget: { model: "x" }, session: { host: "claude" } }), (error) => {
+    assert.match(error.message, /^CLAIM_BLOCKED: /);
+    for (const part of ["claim_missing", "dependency_incomplete:A", "budget_invalid:effort", "budget_invalid:maxMinutes",
+      "budget_invalid:maxRepairRounds", "budget_invalid:verification", "budget_invalid:approval",
+      "session_missing:name", "session_missing:sessionId"]) assert.ok(error.message.includes(part), part);
+    return true;
+  });
+  assert.equal(fs.readFileSync(file, "utf8"), text);
+});
+
+test("claim never takes over an owned task or revives an old budget", (t) => {
+  const { p, file } = fixture(t);
+  board({ ...p, action: "claim", task: "A", claim: "worker-1", budget });
+  const owned = fs.readFileSync(file, "utf8");
+  assert.throws(() => board({ ...p, action: "claim", task: "A", claim: "worker-2", budget }), /owned_by:worker-1/);
+  assert.throws(() => board({ ...p, action: "claim", task: "A", claim: "worker-1", budget }), /status:in_progress/);
+  assert.equal(fs.readFileSync(file, "utf8"), owned);
+  board({ ...p, action: "update", task: "A", status: "ready", claim: "worker-1", expectedHash: digest(file) });
+  assert.throws(() => board({ ...p, action: "claim", task: "A", claim: "worker-2" }), /budget_invalid:model/);
+});
+
+test("claim reports a failed session registration without hiding the saved claim", (t) => {
+  const { p } = fixture(t);
+  const result = board({ ...p, action: "claim", task: "A", claim: "worker-1", budget, session: { ...session, source: "guess" } });
+  assert.equal(result.signal, "TASK_CLAIMED_SESSION_FAILED");
+  assert.match(result.sessionError, /PLAN_SESSION_INVALID/);
+  assert.equal(board(p).tasks[0].claim, "worker-1");
+});

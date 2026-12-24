@@ -284,7 +284,48 @@ function waves(rows, eligible) {
   }
   return { candidates, excluded };
 }
+const sessionFields = ["name", "host", "sessionId", "model", "effort", "source"];
+
+/** Claim, budget and optional session registration in one call; every missing input is reported together. */
+function claimTask(p) {
+  const current = board({ ...p, action: "status" });
+  const id = (p.taskId?.split(":")[1] ?? p.task)?.toUpperCase();
+  if (!id) fail("TASK_NAME_REQUIRED");
+  const task = current.tasks.find((r) => r.task === id);
+  if (!task) fail("TASK_NOT_FOUND");
+  const problems = [];
+  if (typeof p.claim !== "string" || !p.claim.trim() || p.claim === "-" || /[\r\n|]/.test(p.claim)) problems.push("claim_missing");
+  if (task.claim !== "-" && task.claim !== p.claim) problems.push("owned_by:" + task.claim);
+  if (!["ready", "waiting", "blocked"].includes(task.status)) problems.push("status:" + task.status);
+  for (const dep of task.depends)
+    if (current.tasks.find((r) => r.task === dep).status !== "completed") problems.push("dependency_incomplete:" + dep);
+  // A released claim cannot reuse the budget clock of its previous owner.
+  const saved = task.claim === "-" && task.budget?.startedAt ? null : task.budget;
+  problems.push(...budgetReasons(p.budget ?? saved ?? {}));
+  if (p.session && !p.session.id)
+    for (const key of sessionFields)
+      if (typeof p.session[key] !== "string" || !p.session[key].trim()) problems.push("session_missing:" + key);
+  if (problems.length) fail("CLAIM_BLOCKED: " + problems.join(", "));
+  const updated = board({ ...p, action: "update", status: "in_progress", expectedHash: current.hash });
+  let registered = {};
+  if (p.session) {
+    try {
+      registered = board({ ...p, action: "register-session", expectedHash: updated.hash, session: { state: "dispatched", ...p.session } });
+    } catch (error) { registered = { error: error.message }; }
+  }
+  const readback = board({ ...p, action: "validate" });
+  const usageControl = registered.usageControl ?? updated.usageControl;
+  return {
+    signal: registered.error ? "TASK_CLAIMED_SESSION_FAILED" : "TASK_CLAIMED",
+    hash: readback.hash,
+    task: readback.tasks.find((r) => r.task === id),
+    ...(registered.session ? { session: registered.session } : {}),
+    ...(registered.error ? { sessionError: registered.error } : {}),
+    ...(usageControl ? { usageControl } : {}),
+  };
+}
 export function board(p) {
+  if (p.action?.toLowerCase() === "claim") return claimTask(p);
   const workspace = p.workspace || process.cwd();
   const w = workspaceInfo(workspace);
   let plan = p.plan?.toUpperCase(),
