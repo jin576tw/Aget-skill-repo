@@ -46,7 +46,7 @@ test("profiles have anchored unique matches, sources and known tiers", () => {
   }
 });
 
-test("hook injects Claude family once and Codex only on first model or change", (t) => {
+test("hook stays silent for Claude and guides Codex only on first model or change", (t) => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), "aget-model-tune-"));
   t.after(() => fs.rmSync(state, { recursive: true, force: true }));
   const run = (input) => spawnSync(process.execPath, [path.join(root, "hooks/model-prompt-tune.mjs")], {
@@ -55,14 +55,7 @@ test("hook injects Claude family once and Codex only on first model or change", 
   });
   const claude = run({ hook_event_name: "SessionStart", session_id: "session123" });
   assert.equal(claude.status, 0);
-  const family = JSON.parse(claude.stdout).hookSpecificOutput;
-  assert.equal(family.hookEventName, "SessionStart");
-  assert.match(family.additionalContext, /claude-opus-5-5/);
-  assert.match(family.additionalContext, /claude-fable-5-1/);
-  assert.match(family.additionalContext, /claude-sonnet-5-5/);
-  assert.doesNotMatch(family.additionalContext, /gpt-/);
-  assert.match(family.additionalContext, /^claude-haiku-4-5: /m);
-  assert.doesNotMatch(family.additionalContext, /[()?\\]/);
+  assert.equal(claude.stdout, "");
   const base = { hook_event_name: "UserPromptSubmit", session_id: "session123", model: "gpt-5.6-luna", prompt: "SECRET_PROMPT" };
   const first = run(base);
   assert.equal(first.status, 0);

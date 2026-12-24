@@ -295,7 +295,8 @@ export function setup(p) {
             ),
           }))
           .filter((entry) => entry.hooks?.length);
-        config.hooks[tuneEvent].push({
+        // Claude Code already ships its own model guidance; only Codex reports the model per prompt.
+        if (host === "codex") config.hooks[tuneEvent].push({
           hooks: [{
             type: "command", command: tuneCmd, timeout: 10,
             ...(host === "codex" && process.platform === "win32"
@@ -303,6 +304,7 @@ export function setup(p) {
               : {}),
           }],
         });
+        else if (!config.hooks[tuneEvent].length) delete config.hooks[tuneEvent];
       }
     }
     // Mods load only as plugin folders; Claude Code reads CLAUDE_CODE_PLUGIN_DIRS from user settings, never a project's.

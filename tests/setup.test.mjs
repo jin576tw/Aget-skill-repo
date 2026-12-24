@@ -99,9 +99,7 @@ test("hooks are host-specific, repeated setup preserves unrelated hooks", (t) =>
   assert.ok(codex.hooks.Interrupt);
   assert.equal(codex.hooks.Stop[0].hooks[0].timeout, 15);
   assert.equal(codex.hooks.SessionEnd[0].hooks[0].timeout, 3);
-  assert.equal(claude.hooks.SessionStart.length, 1);
-  assert.match(claude.hooks.SessionStart[0].hooks[0].command, /model-prompt-tune\.mjs/);
-  assert.equal(claude.hooks.SessionStart[0].hooks[0].timeout, 10);
+  assert.equal(claude.hooks.SessionStart, undefined);
   assert.equal(codex.hooks.UserPromptSubmit.length, 1);
   assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].command, /model-prompt-tune\.mjs/);
   assert.equal(codex.hooks.UserPromptSubmit[0].hooks[0].timeout, 10);
@@ -109,6 +107,18 @@ test("hooks are host-specific, repeated setup preserves unrelated hooks", (t) =>
     assert.match(codex.hooks.UserPromptSubmit[0].hooks[0].commandWindows, /^node\.exe "/);
     assert.match(codex.hooks.Stop[0].hooks[0].commandWindows, /^node\.exe "/);
   }
+});
+test("update removes the retired Claude model guide and keeps other SessionStart hooks", (t) => {
+  const dir = target(t);
+  setup({ target: dir, hooks: true });
+  const file = path.join(dir, ".claude/settings.json");
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, ".aget/installation.json"), "utf8"));
+  const config = JSON.parse(fs.readFileSync(file, "utf8"));
+  const user = { hooks: [{ type: "command", command: "echo user" }] };
+  config.hooks.SessionStart = [user, { hooks: [{ type: "command", command: manifest.hookTuneCommand, timeout: 10 }] }];
+  fs.writeFileSync(file, JSON.stringify(config));
+  setup({ target: dir });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).hooks.SessionStart, [user]);
 });
 test("hook vault argument is added once and kept on later setup", (t) => {
   const dir = target(t);
