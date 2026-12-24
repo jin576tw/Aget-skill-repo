@@ -67,9 +67,9 @@ test('超過預算時先給百分比、下限金額與超出額，隱藏無資�
   const snapshot = { context: { tokens: 10, window: 100 }, rateLimits: [], cost: { usd: 2 } }
   const lines = dashboardLines(snapshot, at, 480, 120, 'unknown', ledger)
   expect(lines.map(({ key }) => key)).toEqual(['context', 'budget', 'pace', 'notes', 'cost'])
-  expect(bodyOf(lines, 'budget')).toContain('356% · 至少 $355.59 / $100 · 超出至少 $255.59')
+  expect(bodyOf(lines, 'budget')).toContain('356% · 約 $355.59 / $100 · 超出 $255.59')
   expect(bodyOf(lines, 'pace')).toBe('日均 $14.82 · 剩 8 天（1/1 重置）')
-  expect(bodyOf(lines, 'notes')).toBe('僅本機紀錄 · 未計價 1 筆')
+  expect(bodyOf(lines, 'notes')).toBe('本機估算（官方金額見 /usage） · 未計價 1 筆')
   expect(bodyOf(lines, 'cost')).toBe('$2.00（API 牌價估算）')
   expect(bodyOf(dashboardLines(snapshot, at, 480, 40, 'unknown', ledger), 'budget')).toBe('356% $356/$100 超$256')
 })
@@ -79,7 +79,7 @@ test('預算內顯示剩餘與每日可用額，其他帳號用量另列', async
   const ledger = { month: '2026-10', lastSyncAt: new Date(NOW).toISOString(),
     host: amount({ equivalentUsd: 52, knownEquivalentUsd: 52 }), selectedAccount: selected }
   const lines = dashboardLines(null, NOW, 480, 120, 'enterprise', ledger)
-  expect(bodyOf(lines, 'budget')).toContain('40% · $40.00 / $100 · 剩 $60.00')
+  expect(bodyOf(lines, 'budget')).toContain('40% · 約 $40.00 / $100 · 剩 $60.00')
   expect(bodyOf(lines, 'pace')).toBe('日均 $6.67 · 之後每天可用 $2.31 · 剩 26 天（11/1 重置）')
   expect(bodyOf(lines, 'monthly')).toBe('$12.00（非目前帳號或歸屬不明）')
   expect(bodyOf(lines, 'actual')).toBeUndefined()
@@ -92,8 +92,16 @@ test('沒有預算的帳號只顯示本機金額，非用量計費保留原生�
     selectedAccount: null }
   const lines = dashboardLines(snapshot, NOW, 480, 120, 'provider', ledger)
   expect(lines[1]?.body).toContain('已用 25%')
-  expect(bodyOf(lines, 'budget')).toBe('未啟用 · 帳號未辨識')
-  expect(bodyOf(lines, 'monthly')).toBe('至少 $7.00（API 等值）')
-  expect(bodyOf(lines, 'notes')).toBe('僅本機紀錄 · 未計價 2 筆 · 帳號不明 1 筆 · 等待同步')
+  expect(bodyOf(lines, 'budget')).toBe('帳號未辨識 · 首次回覆後更新')
+  expect(bodyOf(lines, 'monthly')).toBe('約 $7.00（API 等值）')
+  expect(bodyOf(lines, 'notes')).toBe('本機估算（官方金額見 /usage） · 未計價 2 筆 · 帳號不明 1 筆 · 等待同步')
   expect(bodyOf(dashboardLines(snapshot, NOW, 480, 120, 'unknown', null), 'monthly')).toBe('共用帳本未提供讀數')
+})
+
+test('寬版進度條等長且百分比欄對齊', async () => {
+  const company = amount({ equivalentUsd: 356, knownEquivalentUsd: 356, budgetUsd: 100 })
+  const ledger = { month: '2026-10', lastSyncAt: new Date(NOW).toISOString(), host: company, selectedAccount: company }
+  const lines = dashboardLines({ context: { tokens: 18, window: 100 }, rateLimits: [] }, NOW, 480, 120, 'enterprise', ledger)
+  const bars = lines.slice(0, 2).map(({ body }) => body.slice(0, body.indexOf(' · ')))
+  expect(bars).toEqual(['██░░░░░░░░  18%', '██████████ 356%'])
 })

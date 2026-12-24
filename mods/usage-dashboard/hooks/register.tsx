@@ -69,7 +69,9 @@ export const register: Register = (on, options) => {
     })
     const offset = await detectOffset($)
     await update($, tzOffset, () => offset)
-    await refresh($, undefined, true, accountId)
+    await refresh($)
+    // 帳本查詢需數秒，不阻擋啟動與回合結束
+    void refresh($, undefined, true, accountId).catch(() => undefined)
     // 更新原生額度倒數與共用帳本讀數，不呼叫網路或模型
     $.clock.every(TICK_MS, () => {
       void refresh($, undefined, true, accountId).catch(() => undefined)
@@ -87,7 +89,7 @@ export const register: Register = (on, options) => {
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId === undefined) {
-      await refresh($, undefined, true, accountId)
+      void refresh($, undefined, true, accountId).catch(() => undefined)
     }
 
     return result
@@ -117,7 +119,7 @@ export const register: Register = (on, options) => {
       await read($, account),
       total?.month === billingMonth(at) ? total : null,
     )
-    const labelWidth = columns < NARROW_COLUMNS ? 5 : 12
+    const labelWidth = columns < NARROW_COLUMNS ? 5 : 13
 
     return (
       <Box flexDirection="column">

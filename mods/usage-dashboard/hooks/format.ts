@@ -12,6 +12,9 @@ const KIND_LABELS: Record<string, [wide: string, narrow: string]> = {
 
 /** 以寬度決定版面：窄於此值改用精簡格式。 */
 export const NARROW_COLUMNS = 72
+/** 寬版所有進度條同長，百分比欄靠右對齊。 */
+const BAR_WIDTH = 10
+const percentText = (percent: number) => `${Math.round(percent)}%`.padStart(4)
 
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n))
 const oneDecimal = (n: number) => String(Math.round(n * 10) / 10)
@@ -80,7 +83,7 @@ export const contextLine = (snapshot: UsageSnapshot | null, isNarrow: boolean): 
   const shown = `${Math.round(clamp(percent, 0, 999))}%`
   const body = isNarrow
     ? `${bar(percent, 8)} ${shown} 剩 ${compactTokens(left)}`
-    : `${bar(percent, 16)} ${shown}  已用 ${withCommas(tokens)} / ${withCommas(window)} · 剩餘 ${withCommas(left)} tokens`
+    : `${bar(percent, BAR_WIDTH)} ${percentText(clamp(percent, 0, 999))} · 已用 ${withCommas(tokens)} / ${withCommas(window)} · 剩餘 ${withCommas(left)} tokens`
   return { key: 'context', label, body, color: levelColor(percent) }
 }
 
@@ -104,7 +107,7 @@ export const rateLimitLines = (
     const reset = resetText(limit.resetsAt, nowMs, offsetMinutes, isNarrow)
     const body = isNarrow
       ? `剩${oneDecimal(left)}%${over} ${reset}`
-      : `${bar(used, 10)} 已用 ${oneDecimal(used)}% · 剩餘 ${oneDecimal(left)}%${over} · ${reset}`
+      : `${bar(used, BAR_WIDTH)} 已用 ${oneDecimal(used)}% · 剩餘 ${oneDecimal(left)}%${over} · ${reset}`
     return { key: `limit-${limit.kind}`, label: kindLabel(limit.kind, isNarrow), body, color: levelColor(used) }
   })
 }
@@ -130,11 +133,8 @@ const accountLabel: Record<AccountType, string> = {
   unknown: '未知', enterprise: 'Enterprise', team: 'Team',
 }
 
-/** 已知金額；有未計價或覆蓋缺口時只能當下限。 */
-const spent = (amount: LedgerAmount) => {
-  const value = amount.equivalentUsd ?? amount.knownEquivalentUsd
-  return { value, isFloor: amount.equivalentUsd === null || amount.incompleteCoverage }
-}
+/** 本機牌價估算，可能高於或低於官方扣款。 */
+const spent = (amount: LedgerAmount) => amount.equivalentUsd ?? amount.knownEquivalentUsd
 
 /** 台北時間的當月日序、剩餘天數（含今天）與下次重置日。 */
 const monthProgress = (nowMs: number) => {
@@ -148,17 +148,16 @@ const monthProgress = (nowMs: number) => {
 
 const budgetLines = (selected: LedgerAmount, budget: number, nowMs: number, narrow: boolean): Line[] => {
   const label = narrow ? '預算' : '本月預算'
-  const { value, isFloor } = spent(selected)
+  const value = spent(selected)
   if (value === null)
     return [{ key: 'budget', label, body: `用量未知 / ${limitText(budget)}`, isDim: true }]
   const percent = (value / budget) * 100
   const isOver = value >= budget
   const gap = Math.abs(budget - value)
-  const floor = isFloor ? '至少 ' : ''
-  const left = isOver ? `超出${isFloor ? '至少 ' : ' '}${usd(gap)}` : `剩 ${isFloor ? '最多 ' : ''}${usd(gap)}`
+  const left = isOver ? `超出 ${usd(gap)}` : `剩 ${usd(gap)}`
   const body = narrow
     ? `${Math.round(percent)}% $${Math.round(value)}/${limitText(budget)} ${isOver ? '超' : '剩'}$${Math.round(gap)}`
-    : `${bar(percent, 10)} ${Math.round(percent)}% · ${floor}${usd(value)} / ${limitText(budget)} · ${left}`
+    : `${bar(percent, BAR_WIDTH)} ${percentText(percent)} · 約 ${usd(value)} / ${limitText(budget)} · ${left}`
   const { day, daysLeft, reset } = monthProgress(nowMs)
   const average = value / day
   const daily = isOver ? '' : ` · 之後每天可用 ${usd(gap / daysLeft)}`
@@ -178,7 +177,7 @@ const budgetLines = (selected: LedgerAmount, budget: number, nowMs: number, narr
 const noteText = (ledger: LedgerSnapshot, amount: LedgerAmount, nowMs: number) => {
   const stale = !ledger.lastSyncAt || nowMs - Date.parse(ledger.lastSyncAt) > 6 * 60_000
   return [
-    '僅本機紀錄',
+    '本機估算（官方金額見 /usage）',
     amount.unknownRequests ? `未計價 ${amount.unknownRequests} 筆` : '',
     amount.unknownMonthRequests ? `月份不明 ${amount.unknownMonthRequests} 筆` : '',
     amount.unknownAccountRequests ? `帳號不明 ${amount.unknownAccountRequests} 筆` : '',
@@ -191,17 +190,18 @@ const ledgerLines = (ledger: LedgerSnapshot | null, nowMs: number, narrow: boole
   const label = narrow ? '本月' : '本機本月'
   if (!ledger) return [{ key: 'monthly', label, body: '共用帳本未提供讀數', isDim: true }]
   const host = spent(ledger.host)
-  const hostText = host.value === null ? '用量未知' : `${host.isFloor ? '至少 ' : ''}${usd(host.value)}`
+  const hostText = host === null ? '用量未知' : `約 ${usd(host)}`
   const selected = ledger.selectedAccount
   const lines: Line[] = []
   if (selected?.budgetUsd) {
     lines.push(...budgetLines(selected, selected.budgetUsd, nowMs, narrow))
-    const other = (host.value ?? 0) - (spent(selected).value ?? 0)
+    const other = (host ?? 0) - (spent(selected) ?? 0)
     if (other >= 0.01)
       lines.push({ key: 'monthly', label: narrow ? '其他' : '其他帳號', body: `${usd(other)}（非目前帳號或歸屬不明）`, isDim: true })
   } else {
+    // 帳號要等本次對話的第一則回覆才辨識得出來
     lines.push({ key: 'budget', label: narrow ? '預算' : '本月預算',
-      body: `未啟用 · ${selected ? accountLabel[account] : '帳號未辨識'}`, isDim: true })
+      body: selected ? `未啟用 · ${accountLabel[account]}` : '帳號未辨識 · 首次回覆後更新', isDim: true })
     lines.push({ key: 'monthly', label, body: `${hostText}（API 等值）` })
   }
   if (ledger.host.actualUsd !== null)

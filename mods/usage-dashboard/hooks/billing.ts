@@ -67,7 +67,7 @@ export async function readLedger($: EngineInterface, accountId?: string): Promis
     if (sessionId) args.push('--session-id', sessionId)
     const vault = await $.env.get('MEMORY_VAULT')
     if (vault) args.push('--board-root', vault + '/plan-boards')
-    const { stdout, exitCode } = await $.process.run(args, { timeoutMs: 4500 })
+    const { stdout, exitCode } = await $.process.run(args, { timeoutMs: 15_000 })
     if (exitCode !== 0) return null
     const data = JSON.parse(stdout)
     const month = data?.month
