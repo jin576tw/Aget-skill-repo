@@ -8,8 +8,8 @@
 
 ## 統計
 
-- 共 62 案：正向 41、近似反向（near-miss，應選另一個 skill）12、純反向（應 NONE）9。
-- 每個 skill 至少 1 個正向案例；易混淆組另有 near-miss：vue-conventions↔unit-testing、start-work↔start-plan↔tdd、docx↔bsd-report↔testdoc-supplement、pdf↔md-to-pdf、review-checklist↔web-design-guidelines、handover↔llm-wiki-maintainer、plan-coord↔plan-conflict-discussion。
+- 共 61 案：正向 40、近似反向（near-miss，應選另一個 skill）12、純反向（應 NONE）9。
+- 每個 skill 至少 1 個正向案例；易混淆組另有 near-miss：vue-conventions↔unit-testing、start-work↔start-plan↔tdd、docx↔bsd-report↔testdoc-supplement、pdf↔md-to-pdf、review-checklist↔frontend-design（介面審查）、handover↔llm-wiki-maintainer。
 - consult-claude 只該在 Codex 宿主觸發，在 Claude Code 列為反向。
 
 ## 案例

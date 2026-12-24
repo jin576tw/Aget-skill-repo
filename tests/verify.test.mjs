@@ -78,3 +78,12 @@ test("verify succeeds with exit 0 and rejects invalid usage without running anyt
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^PASS /m);
 });
+
+test("verify fails when a command leaves a background process running", { skip: process.platform === "win32" }, (t) => {
+  const cwd = fixture(t);
+  const slow = command(cwd, "slow.mjs", "setTimeout(() => {}, 1500);");
+  const result = verify(cwd, `${slow} &`);
+  t.after(() => fs.rmSync(result.logs, { recursive: true, force: true }));
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^FAIL .*background process still running/m);
+});

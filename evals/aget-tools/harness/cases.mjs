@@ -1,4 +1,4 @@
-// Transcribed verbatim from evals/aget-tools/cases-t1-trigger.md (user-approved, 62 cases).
+// Transcribed verbatim from evals/aget-tools/cases-t1-trigger.md (user-approved 62 cases; t11 retired with find-skills on 2026-12-24, merged skills renamed).
 export const cases = [
   { id: "t01", expected: ["angular-conventions"], fixture: "angular", prompt: "幫我新增一個 standalone 的 OrderListComponent，要用 signal 管理篩選狀態" },
   { id: "t02", expected: ["unit-testing"], fixture: "angular", prompt: "幫 OrderListComponent 補 TestBed 元件測試，涵蓋空清單與篩選" },
@@ -63,4 +63,4 @@ export const cases = [
   { id: "x09", expected: ["NONE"], fixture: "empty", prompt: "今天幾號？" },
 ];
 
-if (cases.length !== 62) throw new Error(`expected 62 cases, got ${cases.length}`);
+if (cases.length !== 61) throw new Error(`expected 61 cases, got ${cases.length}`);

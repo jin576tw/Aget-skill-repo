@@ -16,7 +16,7 @@ Session ID 使用宿主提供的路由識別；待命時取不到填 `unavailabl
 
 ## 取得 session id
 
-- **Claude Code**：使用 start-plan 或 plan-coord 載入時展開的「目前 Claude session id」。若看到的仍是未展開的 placeholder，不可登記該字串；改取 SessionStart hook JSON 的 `session_id`，或請使用者以 `/status` 確認。
+- **Claude Code**：使用 start-plan 或 plan-coord 載入時展開的「目前 Claude session id」。若看到的仍是未展開的 placeholder，不可登記該字串；改取 SessionStart hook JSON 的 `session_id`，或請使用者以 `/status` 確認；不要假設 shell 有同名環境變數。
 - **Codex**：在頂層任務的 shell 讀取 `CODEX_THREAD_ID`（POSIX：`printenv CODEX_THREAD_ID`；PowerShell：`[Environment]::GetEnvironmentVariable('CODEX_THREAD_ID')`）。沒有值時只採用宿主明確提供的目前 thread id，不憑標題或時間猜測。巢狀 CLI／子程序可能繼承父任務的值，須以其啟動結果為準。
 
 ## 聯絡

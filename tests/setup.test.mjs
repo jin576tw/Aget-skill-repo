@@ -114,8 +114,11 @@ test("update removes the retired Claude model guide and keeps other SessionStart
   const file = path.join(dir, ".claude/settings.json");
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, ".aget/installation.json"), "utf8"));
   const config = JSON.parse(fs.readFileSync(file, "utf8"));
-  const user = { hooks: [{ type: "command", command: "echo user" }] };
-  config.hooks.SessionStart = [user, { hooks: [{ type: "command", command: manifest.hookTuneCommand, timeout: 10 }] }];
+  const retired = manifest.hookTuneCommand;
+  const user = { hooks: [{ type: "command", command: "echo user" }, { type: "prompt", prompt: "keep" }] };
+  delete manifest.hookTuneCommand;
+  fs.writeFileSync(path.join(dir, ".aget/installation.json"), JSON.stringify(manifest));
+  config.hooks.SessionStart = [user, { hooks: [{ type: "command", command: retired, timeout: 10 }] }];
   fs.writeFileSync(file, JSON.stringify(config));
   setup({ target: dir });
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).hooks.SessionStart, [user]);

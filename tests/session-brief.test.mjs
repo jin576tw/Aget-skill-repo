@@ -46,3 +46,16 @@ test("brief reports git changes and works without a repository, handover or vaul
   assert.match(result.stdout, /git: main.*1 changed/);
   assert.match(result.stdout, /vault: unavailable/);
 });
+
+test("brief matches exact names, finds legacy-key boards and flags broken metadata", (t) => {
+  const { workspace, vault, prefix, write, run } = fixture(t);
+  write(`${prefix}-copy.md`, "# Unrelated copy\n");
+  write(`${prefix}--broken.md`, "<!-- aget-memory:v1 -->\n```json\n{\"status\":\"completed\",\"goals\":[]}\n```\n");
+  fs.mkdirSync(path.join(vault, "plan-boards"));
+  const legacy = workspaceInfo(workspace, true).prefix;
+  fs.writeFileSync(path.join(vault, "plan-boards", `${legacy}--plan-p01.md`), "- Plan-Status: active\n\n| [ ] | A | ready | - | 0 | - |\n");
+  const { stdout } = run();
+  assert.doesNotMatch(stdout, /Unrelated copy|completed/);
+  assert.match(stdout, /broken\.md \| invalid metadata/);
+  assert.match(stdout, /plan-p01\.md \| ready 1/);
+});

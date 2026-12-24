@@ -125,7 +125,7 @@ Aget 的合作寫入方使用 `.aget-write.lock` 與預期 hash；hook pending �
 - 缺少欄位、依賴未完成、已被認領或狀態不符時回 `CLAIM_BLOCKED`，一次列出全部原因，board 不變。
 - 已在 ready 保存的有效 budget 可省略；釋放後重新認領須提供新 budget。月預算確認與 `usageApprovals` 規則和 `update` 相同。
 - session 預設登記為 `dispatched`；更新既有 `standby` 列時傳該列的 `id`。
-- `TASK_CLAIMED_SESSION_FAILED` 表示認領已保存但登記失敗，依 `sessionError` 修正後用 `register-session` 補登，不重新認領。
+- `TASK_CLAIMED_SESSION_FAILED` 表示認領已保存但登記失敗，依 `sessionError` 修正後用 `register-session` 補登，不重新認領；補登完成前不派工。`TASK_CLAIMED_READBACK_FAILED` 表示認領已保存但讀回失敗，以 `validate` 重讀。
 
 ### Session registration
 

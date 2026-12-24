@@ -7,7 +7,7 @@ description: 建立或接管整張 plan-board，或受指派為 COORD／場控�
 
 COORD 確認目標與驗收條件、協調依賴與共用資源、管理認領與預算、放行派工、獨立驗證並回寫 board。只被指派 `PLAN-ID:TASK` 的會話是執行者，依「執行者邊界」交回證據。
 
-目前 Claude session id：`${CLAUDE_SESSION_ID}`。
+目前 Claude session id：`${CLAUDE_SESSION_ID}`。若仍是未展開的 placeholder 或在 Codex 執行，不可登記此字串，改依下方 session 登記取得。
 
 ## 按需參考
 
@@ -23,7 +23,7 @@ COORD 確認目標與驗收條件、協調依賴與共用資源、管理認領�
 2. 列出有順序的執行步驟，每步寫明入口、產出、驗證、假設、估計時間／工具呼叫與停止條件。未知數寫成有上限的查證步驟，到上限仍未知就回報。
 3. 從各步估列任務的時間、工具呼叫、修補輪數與模型／effort；可參考 [歷史用量校準](../../docs/runtime.md#usage-calibration)，缺可比證據時保留 unknown。超出授權範圍須先取得續行授權。
 4. 確認依賴、互斥檔案／環境、AC 來源、驗證工具、掃描服務授權與負責人。不可用時記替代證據或 `unverified`，不以其他檢查宣稱通過；豁免需明確授權。
-5. 以 `claim` 一次保存認領、預算與 session 登記，確認回傳的 `dispatch.budget_ready` 後放行。派工內容沿用同一份計畫與上限。
+5. 以 `claim` 一次保存認領、預算與 session 登記，回傳 `TASK_CLAIMED` 且 `dispatch.budget_ready` 為 true 才放行；有登記 session 時另確認 `session.state` 為 `dispatched`。其他訊號表示認領已存但未完成，先依錯誤補登或讀回；因月預算被擋時須取得授權，不可先派出。派工內容沿用同一份計畫與上限。
 
 帳號已設月預算時，在 budget 填 `accountEstimates` 並核對 `usageControl`，以實際執行工具與帳號為準。大型任務（估算達月預算 20%）或已知投影達 100% 的新派工須有相符的 `usageApprovals`；普通 task approval 不等於超額授權。未知用量不當成零，也不自動換模型。見 [monthly account control](../../docs/runtime.md#monthly-account-control)。
 
@@ -50,15 +50,15 @@ COORD 確認目標與驗收條件、協調依賴與共用資源、管理認領�
 宿主能一次啟動多個獨立執行者時可分波派工；不支援或不確定時維持一任務一 session。
 
 - **入波條件**：任務 ready、依賴均 completed、執行中不需使用者裁定、互斥資源未被占用。寫入同一 working tree 的任務分在不同波，除非各自隔離。需中途裁定或跨多次 checkpoint 的任務維持獨立 session。
-- **派工**：先在 board 記 claim 與 attempt，再交付任務契約、必要 context 與回報格式；執行期間不改該契約。
+- **派工**：先在 board 記 claim 與 attempt，再交付任務契約、必要 context、回報格式及下方「執行者邊界」全文；執行期間不改該契約。
 - **收波**：COORD 逐項重現證據並依序寫入 board，全波處理完才派下一波。失敗或 `unverified` 的任務退回 ready 或升級，不整波重跑。
-- **批次修正**：同一交付的小修集中為一輪，交代基準、修正位置、可寫範圍、驗證方法與剩餘預算；沿用同一任務、claim 與原預算，記新 attempt。
+- **批次修正**：同一交付的小修集中為一輪，交代基準、修正位置、可寫範圍、驗證方法與剩餘預算；交給新執行者前明確交接唯一寫入權；沿用同一任務、claim、原預算與已用輪數，記新 attempt。
 - **停止條件**：修補與審查不超過 Budget 的 `maxRepairRounds`（未另訂時建議兩輪）；同根因再現或需要裁定時停止並升級。
 
 ### 執行者邊界
 
 - 只寫自己的 session 登記列，不寫任務狀態、claim 或 progress，不自行標記完成。
-- 只停止本次 attempt 啟動且能證明歸屬的程序；不確定時回報 COORD。退場前清理自己啟動的程序。
+- 記錄自己啟動程序的識別與啟動證據，只停止能證明屬於本次 attempt 的程序，不批次終止；不確定時回報 COORD。退場前清理自己啟動的程序。
 - 回傳證據包：task／claim／attempt ID、基準版本、改動範圍、逐條 AC 結果與證據位置、未執行的驗證、風險及需升級事項。
 
 ## 驗收

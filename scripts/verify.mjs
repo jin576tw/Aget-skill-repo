@@ -22,8 +22,14 @@ function parse(args) {
 }
 
 function stopTree(child) {
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { timeout: 10000 });
   else try { process.kill(-child.pid, "SIGKILL"); } catch { /* The group already exited. */ }
+}
+
+// A shell that ends with "&" exits early, so its exit code says nothing about the background work.
+function leftRunning(child) {
+  if (process.platform === "win32") return false;
+  try { process.kill(-child.pid, 0); return true; } catch { return false; }
 }
 
 function run(command, { cwd, timeout }, log) {
@@ -33,14 +39,30 @@ function run(command, { cwd, timeout }, log) {
     let timedOut = false;
     // A separate process group lets a timeout stop the children of this command only.
     const child = spawn(command, { cwd, shell: true, detached: process.platform !== "win32", stdio: ["ignore", output, output] });
-    const timer = setTimeout(() => { timedOut = true; stopTree(child); }, timeout * 1000);
+    let stuck;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      stopTree(child);
+      // Cleanup can fail; report it instead of waiting for a process that never exits.
+      stuck = setTimeout(() => { child.unref(); finish(`timeout after ${timeout}s, process still running`); }, 5000);
+    }, timeout * 1000);
+    let finished = false;
     const finish = (reason) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timer);
+      clearTimeout(stuck);
       fs.closeSync(output);
       resolve({ reason, seconds: ((Date.now() - started) / 1000).toFixed(1) });
     };
     child.once("error", (error) => finish(error.message));
-    child.once("exit", (code, signal) => finish(timedOut ? `timeout after ${timeout}s` : code === 0 ? null : `exit ${code ?? signal}`));
+    child.once("exit", async (code, signal) => {
+      if (timedOut) return finish(`timeout after ${timeout}s`);
+      if (code !== 0) return finish(`exit ${code ?? signal}`);
+      // Children that are just closing get a moment before the result is called incomplete.
+      if (leftRunning(child)) await new Promise((done) => setTimeout(done, 500));
+      finish(leftRunning(child) ? "background process still running, result incomplete" : null);
+    });
   });
 }
 

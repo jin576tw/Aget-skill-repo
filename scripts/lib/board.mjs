@@ -301,7 +301,13 @@ function claimTask(p) {
     if (current.tasks.find((r) => r.task === dep).status !== "completed") problems.push("dependency_incomplete:" + dep);
   // A released claim cannot reuse the budget clock of its previous owner.
   const saved = task.claim === "-" && task.budget?.startedAt ? null : task.budget;
-  problems.push(...budgetReasons(p.budget ?? saved ?? {}));
+  let budget = p.budget ?? saved ?? {};
+  if (budget.accountEstimates !== undefined) {
+    // Same normalization as update: a caller may omit estimateAt. Invalid input is reported by budgetReasons.
+    try { budget = { ...budget, accountEstimates: normalizeAccountEstimates(budget.accountEstimates, new Date().toISOString(), true) }; }
+    catch { /* Reported below with the other problems. */ }
+  }
+  problems.push(...budgetReasons(budget));
   if (p.session && !p.session.id)
     for (const key of sessionFields)
       if (typeof p.session[key] !== "string" || !p.session[key].trim()) problems.push("session_missing:" + key);
@@ -313,15 +319,21 @@ function claimTask(p) {
       registered = board({ ...p, action: "register-session", expectedHash: updated.hash, session: { state: "dispatched", ...p.session } });
     } catch (error) { registered = { error: error.message }; }
   }
-  const readback = board({ ...p, action: "validate" });
-  const usageControl = registered.usageControl ?? updated.usageControl;
+  // The claim is already saved here, so later failures are reported instead of thrown.
+  let result = {};
+  try {
+    const readback = board({ ...p, action: "validate" });
+    result = { hash: readback.hash, task: readback.tasks.find((r) => r.task === id) };
+  } catch (error) { result = { hash: registered.hash ?? updated.hash, readbackError: error.message }; }
+  const controls = new Map([...(updated.usageControl ?? []), ...(registered.usageControl ?? [])]
+    .map((item) => [JSON.stringify([item.host, item.accountId]), item]));
   return {
-    signal: registered.error ? "TASK_CLAIMED_SESSION_FAILED" : "TASK_CLAIMED",
-    hash: readback.hash,
-    task: readback.tasks.find((r) => r.task === id),
+    signal: registered.error ? "TASK_CLAIMED_SESSION_FAILED"
+      : result.readbackError ? "TASK_CLAIMED_READBACK_FAILED" : "TASK_CLAIMED",
+    ...result,
     ...(registered.session ? { session: registered.session } : {}),
     ...(registered.error ? { sessionError: registered.error } : {}),
-    ...(usageControl ? { usageControl } : {}),
+    ...(controls.size ? { usageControl: [...controls.values()] } : {}),
   };
 }
 export function board(p) {

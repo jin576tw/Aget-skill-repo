@@ -27,8 +27,9 @@ function gitLines(workspace) {
   return [`git: ${name} | ${changes.length} changed`, ...(log ? [log] : [])];
 }
 
-function markdown(directory, prefix) {
-  try { return fs.readdirSync(directory).filter((name) => name.startsWith(prefix) && name.endsWith(".md")).sort(); }
+function markdown(directory, prefixes) {
+  const matches = (name) => prefixes.some((prefix) => name === `${prefix}.md` || (name.startsWith(`${prefix}--`) && name.endsWith(".md")));
+  try { return fs.readdirSync(directory).filter(matches).sort(); }
   catch { return []; }
 }
 
@@ -36,10 +37,12 @@ function handoverLines(file) {
   const text = read(file) ?? "";
   try {
     const data = JSON.parse(/```json\r?\n([\s\S]*?)\r?\n```/.exec(text)[1]);
+    if (!Array.isArray(data.goals) || !data.goals.length || typeof data.status !== "string") throw new Error("invalid metadata");
     const open = data.goals.filter((goal) => goal.state !== "pass");
     return [`- ${file} | ${data.status} | goals ${data.goals.length - open.length}/${data.goals.length}`,
       ...open.slice(0, MAX_ITEMS).map((goal) => `    ${goal.id} ${goal.state}: ${goal.title.slice(0, 160)}`)];
   } catch {
+    if (text.startsWith("<!-- aget-memory:")) return [`- ${file} | invalid metadata, read the file`];
     return [`- ${file} | ${(/^# (.+)$/m.exec(text)?.[1] ?? "no title").slice(0, 160)}`];
   }
 }
@@ -64,10 +67,12 @@ if (!valid || !fs.existsSync(options.workspace)) {
   process.exitCode = 2;
 } else {
   const { resolved, prefix } = workspaceInfo(options.workspace);
+  // Older boards and handovers hashed the path with backslashes on every OS.
+  const prefixes = [...new Set([prefix, workspaceInfo(options.workspace, true).prefix])];
   const output = [`workspace: ${resolved} (${prefix})`, ...gitLines(resolved)];
   if (!options.vault || !fs.existsSync(options.vault)) output.push("vault: unavailable");
   else {
-    const list = (name, lines) => markdown(path.join(options.vault, name), prefix).flatMap((file) => lines(path.join(options.vault, name, file)));
+    const list = (name, lines) => markdown(path.join(options.vault, name), prefixes).flatMap((file) => lines(path.join(options.vault, name, file)));
     const handovers = list("handovers", handoverLines);
     const boards = list("plan-boards", boardLines);
     output.push(...(handovers.length ? ["handovers:", ...handovers] : ["handovers: none"]));

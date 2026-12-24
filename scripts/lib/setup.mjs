@@ -291,7 +291,7 @@ export function setup(p) {
           .map((entry) => ({
             ...entry,
             hooks: entry.hooks?.filter(
-              (h) => h.command !== previous.hookTuneCommand && h.command !== tuneCmd,
+              (h) => !h.command || (h.command !== previous.hookTuneCommand && h.command !== tuneCmd),
             ),
           }))
           .filter((entry) => entry.hooks?.length);

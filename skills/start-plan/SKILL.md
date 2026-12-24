@@ -7,7 +7,7 @@ description: 為跨 session、共享依賴或多項交付建立可接續計畫�
 
 將需求形成可執行的目標、範圍、依賴與驗收契約，保存目前證據及未完成工作；詳細度以協調需求為準。簡單計畫直接回覆，持久共享的計畫才建 board。
 
-目前 Claude session id：`${CLAUDE_SESSION_ID}`（其他宿主的取得方式見 [session 登記](references/session-registration.md)）。
+目前 Claude session id：`${CLAUDE_SESSION_ID}`（未展開或在其他宿主時不可登記此字串，取得方式見 [session 登記](references/session-registration.md)）。
 
 ## 角色
 

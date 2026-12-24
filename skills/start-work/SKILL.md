@@ -18,7 +18,8 @@ description: 凡是要改動專案檔案的開發需求（新增或修改功能�
 - 小型集中工作由主會話直接完成。需要委派時依 [模型派工](references/model-dispatch.md) 選擇 Agent 與模型，以 [Execution Brief](references/execution-brief.md) 交代目標、範圍、驗收與 Done；可引用既有 spec／board。
 - 探索回報入口、呼叫鏈、可定位證據與未知，並標示未執行的檢查。
 - 執行者完成實作、適用驗證及本次變更造成的失敗修復；主會話核對結果、整合與必要 review。子任務完成不代表全案完成，自審不冒充獨立審查。
-- 帳號已設月預算時，大型派工或額外模型呼叫前先核對剩餘預算（`dispatch-check` 或 board `usageControl`），需超額時取得使用者授權；用量登記與規則見 [monthly account control](../../docs/runtime.md#monthly-account-control)。
+- 帳號已設月預算時，任何新派工或額外模型呼叫前先核對剩餘預算（`dispatch-check` 或 board `usageControl`）；大型任務或已知投影達 100% 需使用者授權，見 [monthly account control](../../docs/runtime.md#monthly-account-control)。
+- 使用共用帳本時，board 任務依 start-plan 登記；一般工作以 `start-unplanned`／`end-unplanned` 登記（Claude 帳號已 `bind-account` 者自動歸帳），帳號或 session 切換時先結束舊區間，見 [usage attribution](../../docs/runtime.md#usage-attribution)。
 
 ## 驗證
 

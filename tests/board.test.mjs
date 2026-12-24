@@ -498,3 +498,22 @@ test("claim reports a failed session registration without hiding the saved claim
   assert.match(result.sessionError, /PLAN_SESSION_INVALID/);
   assert.equal(board(p).tasks[0].claim, "worker-1");
 });
+
+test("claim accepts account estimates without a timestamp and keeps every account's budget result", (t) => {
+  const { p } = fixture(t);
+  const accountEstimates = [{ host: "claude", accountId: "account-one", remainingUsd: 2 }, { host: "codex", accountId: "account-two", remainingUsd: null }];
+  const result = board({ ...p, ledgerDb: path.join(p.workspace, "none.sqlite"), action: "claim", task: "A", claim: "worker-1",
+    budget: { ...budget, accountEstimates }, session: { ...session, accountId: "account-one" } });
+  assert.equal(result.signal, "TASK_CLAIMED");
+  assert.deepEqual(result.usageControl.map((item) => item.host).sort(), ["claude", "codex"]);
+});
+
+test("claim still reports the saved claim when the final readback fails", (t) => {
+  const { p, file } = fixture(t);
+  const rename = fs.renameSync;
+  t.mock.method(fs, "renameSync", (from, to) => { rename(from, to); if (path.basename(to) === path.basename(file)) fs.mkdirSync(path.join(p.root, ".aget-write.lock-other")); });
+  const result = board({ ...p, action: "claim", task: "A", claim: "worker-1", budget });
+  assert.equal(result.signal, "TASK_CLAIMED_READBACK_FAILED");
+  assert.match(result.readbackError, /WRITE_LOCKED/);
+  assert.equal(result.hash, digest(file));
+});
