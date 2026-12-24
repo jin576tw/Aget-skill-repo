@@ -2,7 +2,7 @@
 
 最近異動時間：2026-11-19 12:48（UTC+08:00）
 
-給 Claude Code 與 Codex 使用的開發工具庫：36 個 skills、5 個 Agents、Node 腳本與選用 hooks。
+給 Claude Code 與 Codex 使用的開發工具庫：36 個 skills、3 個 Agents、Node 腳本與選用 hooks。
 
 安裝後不需要每次先執行初始化指令，也不必記指令名稱。直接用自然語言提出需求（例如「修正登入頁錯誤訊息」「幫我找這個設計的論文佐證」），模型會依 skill 的 description 自動選用；也可以手動點名。
 
@@ -186,15 +186,15 @@ Codex 的派工介面對 GPT-6.2 Sol 與 Astra 列出 `low`（預設）、`mediu
 
 ### Agents
 
-探索與測試派工依 [start-work](skills/start-work/SKILL.md)，程式碼與規格審查依 [review-checklist](skills/review-checklist/SKILL.md) 及 [spec-conventions](skills/spec-conventions/SKILL.md)。Claude 入口保留既有呼叫名稱與工具清單。Codex 以宿主提供的工作者搭配相同 skills，需強制唯讀時使用宿主權限限制。跨 session 規劃從 [start-plan](skills/start-plan/SKILL.md) 進入。主會話先確認目標與驗收條件，按執行步驟估算時間、工具呼叫與驗證成本，寫入看板後再派工。只接手 `PLAN-ID:TASK` 的會話依任務契約執行並回報證據。
+探索與測試派工依 [start-work](skills/start-work/SKILL.md)，程式碼與規格審查依 [review-checklist](skills/review-checklist/SKILL.md) 及 [spec-conventions](skills/spec-conventions/SKILL.md)。Claude 以下列三個 Agent 限定工具權限。Codex 以宿主提供的工作者搭配相同 skills，需強制唯讀時使用宿主權限限制。跨 session 規劃從 [start-plan](skills/start-plan/SKILL.md) 進入。主會話先確認目標與驗收條件，按執行步驟估算時間、工具呼叫與驗證成本，寫入看板後再派工。只接手 `PLAN-ID:TASK` 的會話依任務契約執行並回報證據。
 
 | Agent | 用途 | 工具權限 |
 |---|---|---|
-| [code-reader](agents/code-reader.md) | 閱讀指定範圍，回報架構、呼叫鏈與證據位置。 | 唯讀 |
-| [code-reviewer](agents/code-reviewer.md) | 獨立審查變更與規格追溯，回報可定位的缺陷與未驗證項目。 | 唯讀 |
-| [spec-reviewer](agents/spec-reviewer.md) | 核對規格是否可驗收，以及是否符合已核准來源。 | 唯讀 |
-| [test-writer](agents/test-writer.md) | 撰寫並執行指定範圍的行為測試。 | 讀寫＋Bash |
-| [honey](agents/honey.md) | 整理任務接續或可重用知識，依 handover 契約保存。 | 讀寫＋Bash |
+| [code-reader](agents/code-reader.md) | 探索指定範圍，回報架構、呼叫鏈與證據位置。 | 唯讀 |
+| [reviewer](agents/reviewer.md) | 獨立審查程式碼變更或規格，回報可定位的缺陷與未驗證項目。 | 唯讀 |
+| [worker](agents/worker.md) | 依 Execution Brief 實作、修正、撰寫並執行測試。 | 讀寫＋Bash |
+
+舊名稱對照：`code-reviewer`、`spec-reviewer` → `reviewer`；`test-writer` → `worker`；`honey` → 主會話使用 [handover](skills/handover/SKILL.md) 與 [llm-wiki-maintainer](skills/llm-wiki-maintainer/SKILL.md)。三者工具清單較短，開場上下文也較小；需要瀏覽器或連接器工具時才用宿主的 general-purpose。
 
 ### 執行環境與 Python 文件工具
 
@@ -276,14 +276,14 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 發布來源 | [`main`](https://github.com/jin576tw/Aget-skill-repo/tree/main) |
 | 安裝方式 | B. setup-work：`--scope user --platform both --hooks`，安裝副本在 `~/.aget/plugin` |
 | 同步範圍 | `~/.claude/skills/aget-*`、`~/.claude/agents/aget-*`、`~/.claude/CLAUDE.md` 區塊；`~/.agents/skills/aget-*`、`~/.codex/AGENTS.md` 區塊；兩宿主 hooks |
-| 內容 | 36 個 skills、5 個 Agents |
+| 內容 | 36 個 skills、3 個 Agents |
 | 安裝驗收 | 對目標執行 `setup-work --check`，預期回傳 `SETUP_CURRENT`（changes、removed 皆空）。 |
 
 本版調整：
 
 - `rules/development.md`：最高原則「最小可行、不過度設計」；固定的多步驟流程優先用腳本；小型任務由主會話完成，範圍大、需隔離或可並行時才派 subagent。
 - `rules/model-profiles.json`：新增 `claude-fable-5-2`；Opus 5.5、Sonnet 5.5、Haiku 5.5 補選模與 effort 準則（依 2026-11-09 模型選擇文章）。
-- 探索、測試與審查規則由共用 skills 提供。Claude 保留四個角色的既有名稱與工具清單。
+- 探索、測試與審查規則由共用 skills 提供。Claude 的 Agent 收斂為 `code-reader`、`reviewer`、`worker`。
 - GPT-6.2 Sol（balanced）及 Astra（frontier）納入模型表。
 - `skills/plan-coord`：主會話預設負責整張看板。派工前確認目標與驗收、按步驟編列預算，並保留 Claude Code 透過 `ListAgents` 名稱聯絡 session 的方式。
 

@@ -81,7 +81,7 @@
 
 ## 未納入 T1 而改由其他層評的
 
-- Agents（code-reader、code-reviewer、spec-reviewer、test-writer、honey）：主會話是否派工不是穩定可判定的「正確答案」，改在 T2 以直接指定 agent 的方式評其產出。
+- Agents（code-reader、reviewer、worker）：主會話是否派工不是穩定可判定的「正確答案」，改在 T2 以直接指定 agent 的方式評其產出。
 - Hooks、scripts、mod：T0 既有自動測試；T1/T2 付費回合順帶檢查隔離 vault 的 journal 是否只寫一次（免額外成本）。
 
 

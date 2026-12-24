@@ -59,13 +59,10 @@
 
 ## Agents
 
-- [code-reader](../agents/code-reader.md)：按任務及宿主授權選用，不固定模型或每次必派。
-- [code-reviewer](../agents/code-reviewer.md)：按任務及宿主授權選用，不固定模型或每次必派。
-- [honey](../agents/honey.md)：按任務及宿主授權選用，不固定模型或每次必派。
-- [spec-reviewer](../agents/spec-reviewer.md)：按任務及宿主授權選用，不固定模型或每次必派。
-- [test-writer](../agents/test-writer.md)：按任務及宿主授權選用，不固定模型或每次必派。
+- [code-reader](../agents/code-reader.md)、[reviewer](../agents/reviewer.md)：唯讀；按任務及宿主授權選用，不固定模型或每次必派。
+- [worker](../agents/worker.md)：依 Execution Brief 實作與測試，代替不需要額外工具的 general-purpose 派工。
 
-backend／frontend-unit-test-writer 合併 test-writer；技術知識分別留測試 skills。implementer 由主會話／宿主通用 Agent 實作；spec-writer 的方法留 spec-conventions；plan-formatter 的判斷留 start-work。獨立 reviewer 的唯讀工具邊界保留。
+2026-12-24 由五個收斂：code-reviewer、spec-reviewer 工具與回報契約相同，合併為 reviewer；test-writer 擴充為 worker；honey 移除，由主會話使用 handover 與 llm-wiki-maintainer，因為主會話已有任務脈絡。spec-writer 的方法留 spec-conventions；plan-formatter 的判斷留 start-work。
 
 ## 移除 commands 的責任
 

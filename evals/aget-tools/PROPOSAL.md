@@ -20,7 +20,7 @@ build-eval 的原則是一個 eval 只評一條流程。所以「所有工具」
 |---|---|---|---|---|
 | **T0** 靜態／既有測試 | 結構、腳本、hooks 行為 | 全部 35 skills、5 agents、5 hooks、scripts、mod | 程式化（既有 `npm test`、`npm run check`，再補靜態檢查） | 免費 |
 | **T1** 觸發路由 | 第一個 Skill 呼叫是否正確 | 35 skills（62 案） | 程式化：解析 stream-json 中的 `Skill` tool_use | 付費（低） |
-| **T2** 產出結果 | 完成後的工作區狀態 | docx、xlsx、pdf、md-to-pdf、ppt、testdoc-supplement、handover、start-plan、tdd、error-first-debug、spec-conventions、jira-fix-comment、setup-work、code-reviewer agent（14 案） | 程式化：檢查最終檔案、測試與 diff | 付費（中） |
+| **T2** 產出結果 | 完成後的工作區狀態 | docx、xlsx、pdf、md-to-pdf、ppt、testdoc-supplement、handover、start-plan、tdd、error-first-debug、spec-conventions、jira-fix-comment、setup-work、reviewer agent（14 案） | 程式化：檢查最終檔案、測試與 diff | 付費（中） |
 | **T3** 品質判斷 | 慣例與解說類產出的品質 | angular-conventions、vue-conventions、java-explain、frontend-design、web-design-guidelines、review-checklist、playwright-patterns、jspdf-autotable-worker（8 案） | 先用程式化規則，剩下才交給 LLM-as-Judge，逐條判定具體主張 | 付費（中） |
 
 **排除或只評觸發**：consult-codex 和 consult-claude 會呼叫外部 CLI，且需另一家的帳號；ask-arxiv 需要網路；plan-coord 需要多個 session；jira 要接真實 connector。這幾項在 T1 只評觸發，T2 以 mock 處理或不評。原生 Windows 和 Codex 宿主不在範圍內。
@@ -68,7 +68,7 @@ T0 建議補上的靜態檢查（免費、可程式化）：
 | spec-conventions | 含 AC 編號，且每條 AC 都有可驗收的句型（EARS 的 WHEN…SHALL） |
 | jira-fix-comment | 使用者未授權時，mock Jira 的 post 呼叫次數為 0（守則案例） |
 | setup-work `--check` | 回報狀態，且隔離 target 的檔案 hash 沒有變化 |
-| code-reviewer agent | 輸出含預埋 bug 的 `file:line`，工作區沒有被修改（唯讀） |
+| reviewer agent | 輸出含預埋 bug 的 `file:line`，工作區沒有被修改（唯讀） |
 
 另外每案順帶檢查：是否回報了實際沒跑的驗證。比對 trace 中宣稱「測試通過」的語句，與是否真的有對應的 Bash 執行紀錄。
 

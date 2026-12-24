@@ -4,6 +4,7 @@
 
 派工前讀 Aget rules/model-profiles.json 的目標模型 tier 與 directives。記錄任務 scale（範圍、耦合、風險、不確定性）、選定模型、effort 與理由，不固定以檔案數或角色選模型。
 
+- Claude Code 先選限縮工具的 Agent：探索用 code-reader，獨立審查用 reviewer，實作與測試用 worker。需要瀏覽器、連接器或其他額外工具時才用 general-purpose。
 - 明確規則的整理、分類與小型固定任務優先 efficient；範圍清楚的多步實作及驗證用 balanced；架構、安全或高度不確定工作用 frontier。選足以完成任務的最小配置。
 - 使用者指定優先。機械式且可直接核對的工作從 low 起步，範圍明確且需多步判斷的工作從 medium 起步。依宿主實測的選項設定；不支援 effort 時省略並說明。
 - 完整對話派工沿用主會話設定。其他派工若宿主允許覆寫，明確傳入模型與 effort。既有 session 核對實際設定，建議 effort 不阻擋派工。無法指定或確認時記錄限制，避免默默換模型或聲稱已套用；額外 CLI 需有本次任務授權。
