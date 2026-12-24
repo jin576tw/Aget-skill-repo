@@ -8,7 +8,16 @@ const iso = value => typeof value === "string" && Number.isFinite(Date.parse(val
 const accountKey = (host, accountId) => JSON.stringify([host, accountId]);
 const text = value => typeof value === "string" && value.trim() && value.length <= 250 && !/[\r\n|<>]/.test(value);
 const EPSILON = 1e-9;
+const PACE_LEAD_RATIO = 0.2;
+const LARGE_TASK_RATIO = 0.2;
 const meets = (amount, threshold) => amount !== null && amount + EPSILON >= threshold;
+
+/** Elapsed share of the Asia/Taipei billing month. */
+function monthElapsedRatio(now) {
+  const local = new Date(Date.parse(now) + 8 * 3600000);
+  const start = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1);
+  return (local - start) / (Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1) - start);
+}
 
 export function normalizeAccountEstimates(entries, now, assignTime = false) {
   if (!Array.isArray(entries)) throw new Error("INVALID_ACCOUNT_ESTIMATES");
@@ -144,10 +153,14 @@ export function evaluateMonthlyControl({ ledger, claims = [], resolve = () => ({
       if (reservation.unknownReservationClaims > 0 || additionalUsd === null) warnings.push("remaining_estimate_unknown");
       if (meets(knownProjectedUsd, budgetUsd)) warnings.push("monthly_budget_limit");
       else if (meets(knownProjectedUsd, budgetUsd * 0.8)) warnings.push("monthly_budget_near_limit");
+      else if (meets(knownSpentUsd, budgetUsd * (monthElapsedRatio(now) + PACE_LEAD_RATIO))) warnings.push("monthly_budget_ahead_of_pace");
+      const taskUsd = target.taskUsd ?? additionalUsd;
+      const largeTask = meets(taskUsd, budgetUsd * LARGE_TASK_RATIO);
+      if (largeTask) warnings.push("large_task_estimate");
       results.push({ host, accountId, month, controlStatus: "active", budgetUsd, knownSpentUsd, ...reservation,
         additionalUsd, knownProjectedUsd, projectedKnownRatio: knownProjectedUsd === null ? null : knownProjectedUsd / budgetUsd,
         unknownProjection, lastSyncAt: sync.lastSyncAt, warnings,
-        requiresConfirmation: target.newDispatch !== false && meets(knownProjectedUsd, budgetUsd) });
+        requiresConfirmation: target.newDispatch !== false && (largeTask || meets(knownProjectedUsd, budgetUsd)) });
     }
     return results;
   }, false);

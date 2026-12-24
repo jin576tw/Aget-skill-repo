@@ -195,7 +195,7 @@ status／validate／resolve 的 tasks 新增 budget 與 dispatch（budget_ready�
 
 未知金額填 null，未知帳號填 `accountId: null`。工具自動保存目前 `estimateAt`（或傳已知估算時間的 ISO UTC 字串）。更新剩餘估算時傳新值、新估算時間及 `budgetReason`。同一 claim、工具、帳號只預留一次，扣除估算時間起已歸屬的唯一請求已知等值金額，至少為零；父子代理或重匯不增加預留。釋放、blocked、完成後停止預留；帳號切換後核對並更新剩餘工作分配，已花費仍依原區間歸屬。跨台北月界線保留剩餘估算並扣除先前月已執行部分，當月用量另計。
 
-`update` 認領／恢復及 `register-session` 派出新執行者時，在 board root 同一寫入鎖內核對該帳號已知用量、所有 active claim 預留及本次估算。`usageControl` 回傳每個帳號的已知金額、未知狀態及提示；已知投影達 80% 提醒，達 100% 的新派工需明確超額授權，拒絕寫入時原 board 不變。進行中的同一 claim 更新仍可保存剩餘驗收範圍及進度，即使已達上限亦回傳提醒。估算、未歸屬用量或來源缺漏會顯示不確定性，不能把未知成本視為零；實際請求已送出後可能超支。跨獨立 vault 的預留不能由本次 board root 證明，兩宿主應使用相同 root。
+`update` 認領／恢復及 `register-session` 派出新執行者時，在 board root 同一寫入鎖內核對該帳號已知用量、所有 active claim 預留及本次估算。`usageControl` 回傳每個帳號的已知金額、未知狀態及提示；已知投影達 80% 提醒；未達 80% 但已花費比例領先當月時間進度 20 個百分點以上時，以 `monthly_budget_ahead_of_pace` 提醒。單一任務估算達月預算 20%（100 USD 預算即 20 USD，提示 `large_task_estimate`）或已知投影達 100% 的新派工需明確授權，拒絕寫入時原 board 不變。進行中的同一 claim 更新仍可保存剩餘驗收範圍及進度，即使已達上限亦回傳提醒。估算、未歸屬用量或來源缺漏會顯示不確定性，不能把未知成本視為零；實際請求已送出後可能超支。跨獨立 vault 的預留不能由本次 board root 證明，兩宿主應使用相同 root。
 
 授權使用 `update` 或 `register-session` 同次請求的 `usageApprovals` 陣列（每個實際執行帳號一筆），必須有使用者當次授權的依據：
 

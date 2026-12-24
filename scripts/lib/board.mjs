@@ -235,7 +235,8 @@ function controlBoardDispatch({ p, file, workspaceKey, parsed, task, targets, no
   const known = targets.some(target => target.accountId) && fs.existsSync(db);
   const active = known ? loadActiveUsageClaims(p.root, now, { file, board: parsed, workspaceKey }) : { claims: [], issues: {} };
   const evaluations = checkMonthlyControl({ db, boardRoot: p.root,
-    claims: active.claims, targets, now, claimIssues: active.issues,
+    claims: active.claims, targets: targets.map(target => ({ ...target, taskUsd: claim?.accounts.find(item =>
+      item.host === target.host && item.accountId === target.accountId)?.remainingUsd })), now, claimIssues: active.issues,
     bindingOverride: { file, bindings: parsed.rows.flatMap(item => item.usageBindings) } });
   if (!claim) {
     const missing = evaluations.map(result => ({ ...result, warnings: [...result.warnings, "dispatch_claim_missing"] }));

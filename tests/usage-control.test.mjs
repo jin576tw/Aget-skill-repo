@@ -45,6 +45,20 @@ function boardFixture(p, plan) {
   return { ...p, plan, task: "A", file };
 }
 
+sqliteTest("spending ahead of the Taipei month reminds without blocking and yields to the near-limit warning", t => {
+  const ledger = new UsageLedger(":memory:");
+  t.after(() => ledger.close());
+  ledger.setBudget(host, 100, accountId);
+  const check = at => evaluateMonthlyControl({ ledger, now: at, targets: [{ ...scope, additionalUsd: 1 }] })[0];
+  importUsage(ledger, [request("spent", 70, { timestamp: "2026-12-02T00:00:00.000Z" })]);
+  // 2026-12-16T12:00 Taipei is exactly half of a 31-day month: 70% spent versus 50% elapsed.
+  assert.deepEqual(check("2026-12-16T04:00:00.000Z").warnings, ["monthly_budget_ahead_of_pace"]);
+  assert.equal(check("2026-12-16T04:00:00.000Z").requiresConfirmation, false);
+  assert.deepEqual(check("2026-12-16T05:00:00.000Z").warnings, []);
+  importUsage(ledger, [request("more", 10, { timestamp: "2026-12-02T00:00:00.000Z" })]);
+  assert.deepEqual(check("2026-12-16T04:00:00.000Z").warnings, ["monthly_budget_near_limit"]);
+});
+
 test("estimates have a unique host/account, explicit remaining amount and observation timestamp", () => {
   assert.deepEqual(normalizeAccountEstimates([{ ...scope, remainingUsd: 0 }], now, true), [{ ...scope, remainingUsd: 0, estimateAt: now }]);
   assert.throws(() => normalizeAccountEstimates([estimate(1), estimate(2)], now), /INVALID_ACCOUNT_ESTIMATES/);
@@ -60,9 +74,12 @@ sqliteTest("configured account thresholds are inclusive, unknown stays unknown a
   const check = (additionalUsd, target = scope, newDispatch = true) => evaluateMonthlyControl({ ledger, now,
     targets: [{ ...target, additionalUsd, newDispatch }] })[0];
   assert.equal(check(29).knownProjectedUsd, 79);
-  assert.deepEqual(check(29).warnings, []);
+  assert.deepEqual(check(19).warnings, []);
+  assert.equal(check(19).requiresConfirmation, false);
+  assert.ok(check(20).warnings.includes("large_task_estimate"));
+  assert.equal(check(20).requiresConfirmation, true);
+  assert.equal(check(20, scope, false).requiresConfirmation, false);
   assert.ok(check(30).warnings.includes("monthly_budget_near_limit"));
-  assert.equal(check(49).requiresConfirmation, false);
   assert.equal(check(50).requiresConfirmation, true);
   assert.equal(check(51, scope, false).requiresConfirmation, false);
   assert.equal(check(51, { host, accountId: "account-b" }).controlStatus, "inactive");
@@ -139,7 +156,8 @@ sqliteTest("new board dispatch and account changes require scoped authorization,
     session: { name: "standby", host, sessionId: "not-claimed", model: budget.model, effort: "medium",
       state: "dispatched", source: "unknown", accountId: "account-b" } }), /MONTHLY_BUDGET_CONFIRMATION_REQUIRED/);
   assert.equal(digest(b.file), original);
-  const first = board(start(a, 80));
+  assert.throws(() => board(start(a, 20)), /large_task_estimate/);
+  const first = board(start(a, 80, { usageApprovals: [approval(month, { maxKnownProjectedUsd: 80 })] }));
   assert.ok(first.usageControl[0].warnings.includes("monthly_budget_near_limit"));
   assert.throws(() => board(start(b, 20)), /MONTHLY_BUDGET_CONFIRMATION_REQUIRED/);
   assert.equal(digest(b.file), original);
@@ -185,12 +203,13 @@ sqliteTest("competing claims in one board root serialize reservation checks", as
   ledger.setBudget(host, 100, accountId);
   ledger.close();
   const a = boardFixture(p, "PLAN-A"), b = boardFixture(p, "PLAN-B");
-  const results = await Promise.all([runBoard(start(a, 60)), runBoard(start(b, 60))]);
+  const claim60 = p => start(p, 60, { usageApprovals: [approval(ledgerMonth(), { maxKnownProjectedUsd: 60 })] });
+  const results = await Promise.all([runBoard(claim60(a)), runBoard(claim60(b))]);
   assert.equal(results.filter(result => result.code === 0).length, 1);
   const failed = results[0].code ? a : b;
   const rejected = results.find(result => result.code !== 0);
   assert.match(rejected.output, /WRITE_LOCKED|MONTHLY_BUDGET_CONFIRMATION_REQUIRED/);
-  assert.throws(() => board(start(failed, 60)), /MONTHLY_BUDGET_CONFIRMATION_REQUIRED/);
+  assert.throws(() => board(claim60(failed)), /MONTHLY_BUDGET_CONFIRMATION_REQUIRED/);
 });
 
 sqliteTest("standalone preflight reports threshold, records explicit authorization and leaves inactive budgets optional", t => {

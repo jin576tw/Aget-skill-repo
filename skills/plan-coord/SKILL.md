@@ -78,7 +78,7 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 2. COORD 或候選執行者提出有順序的執行步驟。每步寫明直接入口、預期產出、驗證、假設、估計時間／工具呼叫與停止條件。有未知數時，將對應問題、查證入口與上限寫成可預算的步驟，到上限仍未知便回報 COORD。
 3. 從各步估列任務的時間、工具呼叫、修補輪數與所需模型／effort，由 COORD 核對執行計畫、驗收、授權及上限。超出授權範圍須先取得續行授權。以 start-plan update 把 Budget、計畫或引用、工具呼叫上限與 claim 保存到 board，validate 讀回並核對 `dispatch.budget_ready`，再放行。派工內容沿用同一份計畫與上限。欄位見 [runtime](../../docs/runtime.md#dispatch-budget)。
 
-跨宿主派工另核對真正執行工具與帳號別名，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 記剩餘估算 `accountEstimates`，parent／child 共用 claim 的同帳號估算。認領及派出新 session 時核對 `usageControl`，已設定的帳號達 80% 提醒、100% 新派工需相符超額授權及記錄。進行中依剩餘驗收更新估算，釋放 claim 後不再預留。缺證或帳本不可用時顯示警告，不因此自動改模型或把未知算零。
+跨宿主派工另核對真正執行工具與帳號別名，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 記剩餘估算 `accountEstimates`，parent／child 共用 claim 的同帳號估算。認領及派出新 session 時核對 `usageControl`，已設定的帳號進度超前或達 80% 提醒，大型任務（估算達月預算 20%）或達 100% 的新派工需相符授權及記錄。進行中依剩餘驗收更新估算，釋放 claim 後不再預留。缺證或帳本不可用時顯示警告，不因此自動改模型或把未知算零。
 
 - 可依 [歷史用量校準](../../docs/runtime.md#usage-calibration) 查詢相同宿主、帳號、模型、effort、類型與規模的 P50／P80、回測及樣本數，供最低可行預算與剩餘工作估算。缺少可比證據時保留 unknown，依實際驗收步驟估計；失敗、放棄、修補及完整性只記可核對的證據。
 
