@@ -82,6 +82,20 @@ test("Codex rates count cached input and reasoning once, apply long context and 
   assert.equal(priceUsage({ ...base, quality: { status: "unknown", reasons: ["missing_model"] } }).equivalentUsd, null);
 });
 
+sqliteTest("zero-token rows without a model are not counted as unknown usage", t => {
+  let ledger;
+  const file = path.join(temporary(t, () => ledger?.close()), "ledger.sqlite");
+  ledger = new UsageLedger(file);
+  const zero = Object.fromEntries(Object.keys(claude("x").usage).map(key => [key, 0]));
+  const blank = claude("blank", { model: null, serviceTier: null, inferenceGeo: null, usage: zero,
+    quality: { status: "unknown", reasons: ["missing_model"] } });
+  ledger.importUsage(collection([claude("real"), blank], [source("s", "claude")]));
+  const summary = ledger.monthlySummary("2026-12").hosts.claude;
+  assert.equal(summary.requests, 1);
+  assert.equal(summary.unknownRequests, 0);
+  assert.equal(summary.unknownAccountRequests, 1);
+});
+
 test("Taipei billing month crosses exactly at 16:00 UTC", () => {
   assert.equal(ledgerMonth("2026-11-30T15:59:59.999Z"), "2026-11");
   assert.equal(ledgerMonth("2026-11-30T16:00:00.000Z"), "2026-12");

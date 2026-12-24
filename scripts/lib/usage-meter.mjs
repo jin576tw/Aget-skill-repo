@@ -116,14 +116,43 @@ function claudeCounters(value) {
   };
 }
 
-function claudeSnapshot(row) {
+/** Fill a missing cache TTL split from the per-iteration breakdown, only when the totals agree. */
+function fillCacheSplit(usage, iterations) {
+  const total = usage.cacheCreationInputTokens;
+  if (!total || usage.cacheCreation5mInputTokens + usage.cacheCreation1hInputTokens === total) return;
+  const parts = iterations.filter(item => item?.type === "message").map(claudeCounters);
+  const sum = key => parts.reduce((value, part) => value + (part[key] ?? NaN), 0);
+  const short = sum("cacheCreation5mInputTokens");
+  const long = sum("cacheCreation1hInputTokens");
+  if (short + long !== total) return;
+  usage.cacheCreation5mInputTokens = short;
+  usage.cacheCreation1hInputTokens = long;
+}
+
+/** Advisor calls bill at their own model and are absent from the top-level counters. */
+function advisorSnapshots(main, iterations) {
+  const owner = main.messageId ?? main.requestId;
+  if (!owner) return [];
+  return iterations.flatMap((item, index) => item?.type !== "advisor_message" ? [] : [{
+    ...main,
+    messageId: label(`${owner}:advisor:${index}`),
+    requestId: null,
+    model: label(item.model),
+    effort: null,
+    usage: claudeCounters(item),
+  }]);
+}
+
+function claudeSnapshots(row) {
   const message = row.message;
-  if (!message?.usage || typeof message.usage !== "object") return null;
+  if (!message?.usage || typeof message.usage !== "object") return [];
   const value = message.usage;
   const usage = claudeCounters(value);
   if (message.model === "<synthetic>" && usage.inputTokens === 0 && usage.outputTokens === 0 &&
-      Object.values(usage).every(count => count === null || count === 0)) return null;
-  return {
+      Object.values(usage).every(count => count === null || count === 0)) return [];
+  const iterations = Array.isArray(value.iterations) ? value.iterations : [];
+  fillCacheSplit(usage, iterations);
+  const main = {
     // Message identity survives streaming snapshots and copies across parent/child files.
     messageId: label(message.id),
     requestId: label(row.requestId),
@@ -137,6 +166,7 @@ function claudeSnapshot(row) {
     inferenceGeo: label(value.inference_geo),
     usage,
   };
+  return [main, ...advisorSnapshots(main, iterations)];
 }
 
 function selectSnapshot(snapshots) {
@@ -585,10 +615,10 @@ export async function collectUsage({ claudeFiles = [], codexFiles = [], cache } 
         const marker = organizationMarker(row);
         if (marker !== undefined) organizationKey = marker;
         if (row.type === "assistant") stats.format = "claude_jsonl";
-        const snapshot = claudeSnapshot(row);
-        if (!snapshot) return;
-        stats.usageSnapshots++;
-        snapshots.push(organizationKey ? { ...snapshot, organizationKey } : snapshot);
+        for (const snapshot of claudeSnapshots(row)) {
+          stats.usageSnapshots++;
+          snapshots.push(organizationKey ? { ...snapshot, organizationKey } : snapshot);
+        }
       });
       return { coverage, snapshots };
     });

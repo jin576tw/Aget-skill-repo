@@ -100,6 +100,43 @@ test("Claude unknown TTL, malformed rows and absent usage remain visible", async
   assert.ok(result.coverage.sources.some(source => source.error === "unreadable_or_interrupted"));
 });
 
+test("Claude advisor iterations become their own records at the advisor model, once per call", async t => {
+  const file = fixtures(t);
+  const usage = { iterations: [
+    { type: "message", cache_creation: { ephemeral_5m_input_tokens: 4, ephemeral_1h_input_tokens: 6 } },
+    { type: "advisor_message", model: "claude-opus-example", input_tokens: 900, output_tokens: 70,
+      cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+  ] };
+  const row = claude(1, 8, { usage });
+  const result = await collectUsage({ claudeFiles: [file("a.jsonl", [row, row]), file("b.jsonl", [row])] });
+  assert.equal(result.records.length, 2);
+  const advisor = result.records.find(record => record.model === "claude-opus-example");
+  assert.equal(advisor.usage.inputTokens, 900);
+  assert.equal(advisor.usage.outputTokens, 70);
+  assert.equal(advisor.sessionId, "parent");
+  assert.equal(advisor.serviceTier, "standard");
+  assert.equal(advisor.quality.status, "known");
+  const main = result.records.find(record => record !== advisor);
+  assert.equal(main.usage.inputTokens, 10);
+  assert.equal(main.quality.status, "known");
+});
+
+test("Claude cache TTL split is recovered from iterations only when the totals agree", async t => {
+  const file = fixtures(t);
+  const iteration = (short, long) => ({ cache_creation: undefined, iterations: [
+    { type: "message", cache_creation: { ephemeral_5m_input_tokens: short, ephemeral_1h_input_tokens: long } },
+  ] });
+  const result = await collectUsage({ claudeFiles: [file("a.jsonl", [
+    claude(1, 2, { usage: iteration(3, 7) }),
+    claude(2, 3, { messageId: "message-two", requestId: "request-two", usage: iteration(1, 2) }),
+  ])] });
+  const [known, unknown] = result.records.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  assert.equal(known.usage.cacheCreation5mInputTokens, 3);
+  assert.equal(known.usage.cacheCreation1hInputTokens, 7);
+  assert.equal(known.quality.status, "known");
+  assert.deepEqual(unknown.quality.reasons, ["unknown_cache_creation_ttl"]);
+});
+
 test("Codex cumulative requests, duplicate rate-window updates and model changes", async t => {
   const file = fixtures(t);
   const first = counters(100, 80, 10, 3);

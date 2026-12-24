@@ -101,6 +101,10 @@ function preferRecord(left, right) {
   return result;
 }
 
+/** Zero-token rows without a model cost nothing and are not unknown usage. */
+const placeholder = record => record.host === "claude" && !record.model &&
+  Object.values(record.usage ?? {}).length > 0 && Object.values(record.usage).every(value => value === 0);
+
 function summarizeRecords(records, unknownMonthRequests, incomplete, budgetUsd) {
   const included = records.filter(record => !record.excluded);
   const priced = included.filter(record => record.equivalentUsd !== null);
@@ -386,8 +390,9 @@ export class UsageLedger {
 
   readMonthlySummary(month, accountIds) {
     const hosts = {};
-    const monthly = this.listRecords({ month, includeExcluded: true });
-    const unassigned = this.listRecords({ month: null });
+    const real = record => !placeholder(record);
+    const monthly = this.listRecords({ month, includeExcluded: true }).filter(real);
+    const unassigned = this.listRecords({ month: null }).filter(real);
     for (const host of HOSTS) {
       const records = monthly.filter(record => record.host === host);
       const unknownMonth = unassigned.filter(record => record.host === host);

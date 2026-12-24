@@ -109,62 +109,105 @@ export const rateLimitLines = (
   })
 }
 
-export const costLine = (snapshot: UsageSnapshot | null, isNarrow: boolean): Line | null => {
+export const costLine = (snapshot: UsageSnapshot | null, isNarrow: boolean, isMetered = false): Line | null => {
   const usd = snapshot?.cost?.usd
   if (usd === undefined || !Number.isFinite(usd)) return null
+  const note = isMetered ? '（API 牌價估算）' : '（API 牌價估算，非訂閱方案 token 餘額）'
   return {
     key: 'cost',
-    label: isNarrow ? '$' : 'Session 費用',
-    body: isNarrow ? `${usd.toFixed(2)}` : `$${usd.toFixed(2)}（API 牌價估算，非訂閱方案 token 餘額）`,
+    label: isNarrow ? '$' : isMetered ? '本次對話' : 'Session 費用',
+    body: isNarrow ? `${usd.toFixed(2)}` : `$${usd.toFixed(2)}${note}`,
     isDim: true,
   }
 }
 
 const usd = (value: number) => `$${value.toFixed(2)}`
+/** 預算上限多為整數，整數時省略小數。 */
+const limitText = (value: number) => (Number.isInteger(value) ? `$${value}` : usd(value))
 
 const accountLabel: Record<AccountType, string> = {
   subscription: '訂閱', 'usage-based': '用量計費', api: 'API', provider: '第三方',
   unknown: '未知', enterprise: 'Enterprise', team: 'Team',
 }
 
-const equivalentText = (amount: LedgerAmount) =>
-  amount.equivalentUsd !== null ? usd(amount.equivalentUsd)
-    : amount.knownEquivalentUsd !== null ? `已知 ${usd(amount.knownEquivalentUsd)}（部分）` : '未知'
+/** 已知金額；有未計價或覆蓋缺口時只能當下限。 */
+const spent = (amount: LedgerAmount) => {
+  const value = amount.equivalentUsd ?? amount.knownEquivalentUsd
+  return { value, isFloor: amount.equivalentUsd === null || amount.incompleteCoverage }
+}
 
-const budgetLine = (ledger: LedgerSnapshot, account: AccountType, narrow: boolean): Line => {
-  const label = narrow ? '預算' : '帳號月預算'
-  const selected = ledger.selectedAccount
-  const plan = accountLabel[account]
-  if (!selected?.budgetUsd)
-    return { key: 'budget', label, body: `未啟用 · ${selected ? plan : '帳號未辨識'}`, isDim: true }
-  const text = `${equivalentText(selected)} / ${usd(selected.budgetUsd)}`
-  const remaining = selected.equivalentUsd !== null && !selected.incompleteCoverage
-    ? ` · 剩 ${usd(Math.max(0, selected.budgetUsd - selected.equivalentUsd))}` : ' · 剩餘未知'
-  const knownSpend = selected.knownEquivalentUsd ?? selected.equivalentUsd
-  const ratio = knownSpend === null ? null : knownSpend / selected.budgetUsd
-  const alert = ratio !== null && ratio >= 1 ? ' · 已達上限' : ratio !== null && ratio >= .8 ? ' · 接近上限' : ''
-  return { key: 'budget', label, body: text + remaining + alert,
-    color: ratio !== null && ratio >= 1 ? 'red' : ratio !== null && ratio >= .8 ? 'yellow' : undefined }
+/** 台北時間的當月日序、剩餘天數（含今天）與下次重置日。 */
+const monthProgress = (nowMs: number) => {
+  const shifted = new Date(nowMs + 480 * 60_000)
+  const year = shifted.getUTCFullYear()
+  const month = shifted.getUTCMonth()
+  const day = shifted.getUTCDate()
+  const daysLeft = new Date(Date.UTC(year, month + 1, 0)).getUTCDate() - day + 1
+  return { day, daysLeft, reset: `${((month + 1) % 12) + 1}/1` }
+}
+
+const budgetLines = (selected: LedgerAmount, budget: number, nowMs: number, narrow: boolean): Line[] => {
+  const label = narrow ? '預算' : '本月預算'
+  const { value, isFloor } = spent(selected)
+  if (value === null)
+    return [{ key: 'budget', label, body: `用量未知 / ${limitText(budget)}`, isDim: true }]
+  const percent = (value / budget) * 100
+  const isOver = value >= budget
+  const gap = Math.abs(budget - value)
+  const floor = isFloor ? '至少 ' : ''
+  const left = isOver ? `超出${isFloor ? '至少 ' : ' '}${usd(gap)}` : `剩 ${isFloor ? '最多 ' : ''}${usd(gap)}`
+  const body = narrow
+    ? `${Math.round(percent)}% $${Math.round(value)}/${limitText(budget)} ${isOver ? '超' : '剩'}$${Math.round(gap)}`
+    : `${bar(percent, 10)} ${Math.round(percent)}% · ${floor}${usd(value)} / ${limitText(budget)} · ${left}`
+  const { day, daysLeft, reset } = monthProgress(nowMs)
+  const average = value / day
+  const daily = isOver ? '' : ` · 之後每天可用 ${usd(gap / daysLeft)}`
+  return [
+    { key: 'budget', label, body, color: levelColor(percent >= 100 ? 90 : percent >= 80 ? 70 : 0) },
+    {
+      key: 'pace',
+      label: narrow ? '步調' : '本月步調',
+      body: narrow
+        ? `日均$${Math.round(average)} 剩${daysLeft}天`
+        : `日均 ${usd(average)}${daily} · 剩 ${daysLeft} 天（${reset} 重置）`,
+    },
+  ]
+}
+
+/** 只列出實際發生的資料缺口。 */
+const noteText = (ledger: LedgerSnapshot, amount: LedgerAmount, nowMs: number) => {
+  const stale = !ledger.lastSyncAt || nowMs - Date.parse(ledger.lastSyncAt) > 6 * 60_000
+  return [
+    '僅本機紀錄',
+    amount.unknownRequests ? `未計價 ${amount.unknownRequests} 筆` : '',
+    amount.unknownMonthRequests ? `月份不明 ${amount.unknownMonthRequests} 筆` : '',
+    amount.unknownAccountRequests ? `帳號不明 ${amount.unknownAccountRequests} 筆` : '',
+    ledger.bindingIssues ? '歸屬來源不完整' : '',
+    stale ? '等待同步' : '',
+  ].filter(Boolean).join(' · ')
 }
 
 const ledgerLines = (ledger: LedgerSnapshot | null, nowMs: number, narrow: boolean, account: AccountType): Line[] => {
-  const label = narrow ? '等值' : '本機月等值'
+  const label = narrow ? '本月' : '本機本月'
   if (!ledger) return [{ key: 'monthly', label, body: '共用帳本未提供讀數', isDim: true }]
-  const stale = !ledger.lastSyncAt || nowMs - Date.parse(ledger.lastSyncAt) > 6 * 60_000
-    ? ' · 等待同步' : ''
-  const amount = ledger.host
-  const unknown = amount.unknownRequests === null ? '未知請求數未知' : `未知請求 ${amount.unknownRequests}`
-  const undated = amount.unknownMonthRequests === null ? ' · 月份未知' : ` · 月份未知 ${amount.unknownMonthRequests}`
-  const unattributed = amount.unknownAccountRequests === null ? ' · 歸屬未知' : ` · 歸屬未知 ${amount.unknownAccountRequests}`
-  const actual = amount.actualUsd === null ? '實際帳單未知' : `實際帳單 ${usd(amount.actualUsd)}`
-  const completeness = amount.incompleteCoverage ? ' · 覆蓋不完整' : ''
-  const bindings = ledger.bindingIssues ? ' · 歸屬來源不完整' : ''
-  const unknownAccountMonth = amount.unknownAccountMonthRequests ? `（月份未知 ${amount.unknownAccountMonthRequests}）` : ''
-  return [
-    budgetLine(ledger, account, narrow),
-    { key: 'monthly', label, body: `${ledger.month} API 等值 ${equivalentText(amount)} · ${unknown}${undated}${unattributed}${unknownAccountMonth}${completeness}${bindings}${stale}`, isDim: true },
-    { key: 'actual', label: narrow ? '帳單' : '實際月費用', body: actual, isDim: true },
-  ]
+  const host = spent(ledger.host)
+  const hostText = host.value === null ? '用量未知' : `${host.isFloor ? '至少 ' : ''}${usd(host.value)}`
+  const selected = ledger.selectedAccount
+  const lines: Line[] = []
+  if (selected?.budgetUsd) {
+    lines.push(...budgetLines(selected, selected.budgetUsd, nowMs, narrow))
+    const other = (host.value ?? 0) - (spent(selected).value ?? 0)
+    if (other >= 0.01)
+      lines.push({ key: 'monthly', label: narrow ? '其他' : '其他帳號', body: `${usd(other)}（非目前帳號或歸屬不明）`, isDim: true })
+  } else {
+    lines.push({ key: 'budget', label: narrow ? '預算' : '本月預算',
+      body: `未啟用 · ${selected ? accountLabel[account] : '帳號未辨識'}`, isDim: true })
+    lines.push({ key: 'monthly', label, body: `${hostText}（API 等值）` })
+  }
+  if (ledger.host.actualUsd !== null)
+    lines.push({ key: 'actual', label: narrow ? '帳單' : '實際月費用', body: usd(ledger.host.actualUsd) })
+  lines.push({ key: 'notes', label: narrow ? '註' : '資料範圍', body: noteText(ledger, ledger.host, nowMs), isDim: true })
+  return lines
 }
 
 export const dashboardLines = (
@@ -176,10 +219,13 @@ export const dashboardLines = (
   ledger?: LedgerSnapshot | null,
 ): Line[] => {
   const isNarrow = columns < NARROW_COLUMNS
-  const cost = costLine(snapshot, isNarrow)
+  // 用量計費帳號沒有 5 小時／7 天額度，宿主未給讀數時不佔一行
+  const isMetered = account === 'enterprise' || account === 'usage-based' ||
+    ledger?.selectedAccount?.accountClass === 'enterprise'
+  const cost = costLine(snapshot, isNarrow, isMetered)
   return [
     contextLine(snapshot, isNarrow),
-    ...rateLimitLines(snapshot, nowMs, offsetMinutes, isNarrow),
+    ...(isMetered && !snapshot?.rateLimits.length ? [] : rateLimitLines(snapshot, nowMs, offsetMinutes, isNarrow)),
     ...(ledger === undefined ? [] : ledgerLines(ledger, nowMs, isNarrow, account)),
     ...(cost ? [cost] : []),
   ]

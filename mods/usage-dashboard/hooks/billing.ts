@@ -43,6 +43,7 @@ function ledgerAmount(value: unknown): LedgerAmount | null {
   const row = value as Record<string, unknown>
   const budgetUsd = money(row.budgetUsd)
   return {
+    ...(typeof row.accountClass === 'string' ? { accountClass: row.accountClass } : {}),
     equivalentUsd: money(row.equivalentUsd),
     knownEquivalentUsd: money(row.knownEquivalentUsd),
     budgetUsd: budgetUsd && budgetUsd > 0 ? budgetUsd : null,

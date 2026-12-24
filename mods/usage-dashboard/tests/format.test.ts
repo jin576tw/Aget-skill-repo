@@ -57,36 +57,43 @@ const amount = (changes: Partial<LedgerAmount> = {}): LedgerAmount => ({
   incompleteCoverage: false, ...changes,
 })
 
-test('共用帳本依選定帳號顯示預算、月等值與未知實際帳單', async () => {
-  const ledger = {
-    month: '2026-10', lastSyncAt: new Date(NOW).toISOString(),
-    host: amount({ equivalentUsd: 22, knownEquivalentUsd: 22 }),
-    selectedAccount: amount({ equivalentUsd: 12, knownEquivalentUsd: 12, budgetUsd: 10 }),
-  }
-  const lines = dashboardLines(null, NOW, 480, 120, 'enterprise', ledger)
-  expect(lines.find(line => line.key === 'budget')?.body).toContain('$12.00 / $10.00 · 剩 $0.00 · 已達上限')
-  expect(lines.find(line => line.key === 'monthly')?.body).toContain('$22.00')
-  expect(lines.find(line => line.key === 'actual')?.body).toContain('實際帳單未知')
-  const noAccount = dashboardLines(null, NOW, 480, 120, 'enterprise', { ...ledger, selectedAccount: null })
-  expect(noAccount.find(line => line.key === 'budget')?.body).toContain('未啟用 · 帳號未辨識')
-  const disabled = dashboardLines(null, NOW, 480, 120, 'enterprise', { ...ledger, selectedAccount: amount() })
-  expect(disabled.find(line => line.key === 'budget')?.body).toContain('未啟用')
+const bodyOf = (lines: { key: string; body: string }[], id: string) => lines.find(({ key }) => key === id)?.body
+
+test('超過預算時先給百分比、下限金額與超出額，隱藏無資料的列', async () => {
+  const at = Date.parse('2026-12-24T06:00:00Z')
+  const company = amount({ knownEquivalentUsd: 355.59, budgetUsd: 100, unknownRequests: 1,
+    incompleteCoverage: true, accountClass: 'enterprise' })
+  const ledger = { month: '2026-12', lastSyncAt: new Date(at).toISOString(), host: company, selectedAccount: company }
+  const snapshot = { context: { tokens: 10, window: 100 }, rateLimits: [], cost: { usd: 2 } }
+  const lines = dashboardLines(snapshot, at, 480, 120, 'unknown', ledger)
+  expect(lines.map(({ key }) => key)).toEqual(['context', 'budget', 'pace', 'notes', 'cost'])
+  expect(bodyOf(lines, 'budget')).toContain('356% · 至少 $355.59 / $100 · 超出至少 $255.59')
+  expect(bodyOf(lines, 'pace')).toBe('日均 $14.82 · 剩 8 天（1/1 重置）')
+  expect(bodyOf(lines, 'notes')).toBe('僅本機紀錄 · 未計價 1 筆')
+  expect(bodyOf(lines, 'cost')).toBe('$2.00（API 牌價估算）')
+  expect(bodyOf(dashboardLines(snapshot, at, 480, 40, 'unknown', ledger), 'budget')).toBe('356% $356/$100 超$256')
 })
 
-test('不完整等值保留未知與延遲同步，原生額度只顯示宿主讀數', async () => {
+test('預算內顯示剩餘與每日可用額，其他帳號用量另列', async () => {
+  const selected = amount({ equivalentUsd: 40, knownEquivalentUsd: 40, budgetUsd: 100 })
+  const ledger = { month: '2026-10', lastSyncAt: new Date(NOW).toISOString(),
+    host: amount({ equivalentUsd: 52, knownEquivalentUsd: 52 }), selectedAccount: selected }
+  const lines = dashboardLines(null, NOW, 480, 120, 'enterprise', ledger)
+  expect(bodyOf(lines, 'budget')).toContain('40% · $40.00 / $100 · 剩 $60.00')
+  expect(bodyOf(lines, 'pace')).toBe('日均 $6.67 · 之後每天可用 $2.31 · 剩 26 天（11/1 重置）')
+  expect(bodyOf(lines, 'monthly')).toBe('$12.00（非目前帳號或歸屬不明）')
+  expect(bodyOf(lines, 'actual')).toBeUndefined()
+})
+
+test('沒有預算的帳號只顯示本機金額，非用量計費保留原生額度', async () => {
   const snapshot = { context: { window: 100 }, rateLimits: [{ kind: 'spend_limit', percentUsed: 25 }] }
-  const ledger = {
-    month: '2026-10', lastSyncAt: null,
+  const ledger = { month: '2026-10', lastSyncAt: null,
     host: amount({ knownEquivalentUsd: 7, unknownRequests: 2, unknownAccountRequests: 1, incompleteCoverage: true }),
-    selectedAccount: amount({ knownEquivalentUsd: 3, budgetUsd: 10, incompleteCoverage: true }),
-  }
+    selectedAccount: null }
   const lines = dashboardLines(snapshot, NOW, 480, 120, 'provider', ledger)
   expect(lines[1]?.body).toContain('已用 25%')
-  expect(lines.find(line => line.key === 'budget')?.body).toContain('剩餘未知')
-  expect(lines.find(line => line.key === 'monthly')?.body).toContain('未知請求 2')
-  expect(lines.find(line => line.key === 'monthly')?.body).toContain('歸屬未知 1')
-  expect(lines.find(line => line.key === 'monthly')?.body).toContain('等待同步')
-  expect(lines.find(line => line.key === 'budget')?.body).not.toContain('$2.50')
-  expect(dashboardLines(snapshot, NOW, 480, 120, 'unknown', null).find(line => line.key === 'monthly')?.body)
-    .toContain('共用帳本未提供讀數')
+  expect(bodyOf(lines, 'budget')).toBe('未啟用 · 帳號未辨識')
+  expect(bodyOf(lines, 'monthly')).toBe('至少 $7.00（API 等值）')
+  expect(bodyOf(lines, 'notes')).toBe('僅本機紀錄 · 未計價 2 筆 · 帳號不明 1 筆 · 等待同步')
+  expect(bodyOf(dashboardLines(snapshot, NOW, 480, 120, 'unknown', null), 'monthly')).toBe('共用帳本未提供讀數')
 })

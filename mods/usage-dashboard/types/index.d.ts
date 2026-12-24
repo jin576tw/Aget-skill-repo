@@ -7,6 +7,7 @@ export type UsageSnapshot = {
 }
 
 export type LedgerAmount = {
+  accountClass?: string
   equivalentUsd: number | null
   knownEquivalentUsd: number | null
   budgetUsd: number | null
