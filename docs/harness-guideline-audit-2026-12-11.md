@@ -216,8 +216,8 @@ Agents：code-reader、code-reviewer、spec-reviewer 為唯讀，屬最小權限
 
 | 項目 | 變更 | 驗證 |
 |---|---|---|
-| B11 pdf | `skills/pdf/SKILL.md:16` 改為 `[reference.md](reference.md)`、`[forms.md](forms.md)` | 新 check 在舊版回報 2 筆 Case mismatch、2 筆 Unreferenced，修正後歸零 |
-| B11 bsd-report | `:14` 補回 `[使用範例](examples.md)`，移除重複片語 | 舊版回報 Unreferenced `examples.md`，修正後歸零 |
+| B11 pdf | `skills/pdf/SKILL.md:16` 改為連到 `reference.md`、`forms.md` 的小寫連結 | 新 check 在舊版回報 2 筆 Case mismatch、2 筆 Unreferenced，修正後歸零 |
+| B11 bsd-report | `:14` 補回連到 `examples.md` 的「使用範例」連結，移除重複片語 | 舊版回報 Unreferenced `examples.md`，修正後歸零 |
 | B11 check-package | 新增 `scripts/lib/doc-links.mjs`：連結逐段比對大小寫、SKILL.md 純文字 `.md` 引用大小寫、skill 根目錄 `.md` 未被引用、README 的 skills／Agents 數量與實物一致 | `tests/doc-links.test.mjs` 4/4；`npm run check` exit 0（36 skills） |
 | B4 sit-verify | 新增 `tests/sit-guard.test.mjs`＋`tests/fixtures/fake-playwright.mjs`，不開瀏覽器直接驅動實際 route／audit／WS handler，以及本機 HTTP 的 precheck | 10/10；三個變異（3xx 放行、leaked 停記、allowPost 不限 POST）都會失敗 |
 | B7 計分 | `evals/aget-tools/harness/scoring.mjs`（`t1-v2-2026-12-11`）；n12 `acceptNone`；`t1-full-ab.mjs` 改用共用計分並記錄版本；analyze 輸出 `rescored` | 原 v1 欄位不變；v2 重算 head 42/62、cand（=main）58/62，變動只有 t38（start-work 後載入 vue-conventions）與 n12（不呼叫 skill） |
