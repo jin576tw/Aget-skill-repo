@@ -12,6 +12,37 @@ const stamp = value => typeof value === "string" && Number.isFinite(Date.parse(v
   ? new Date(value).toISOString() : null;
 const sortedUnique = values => [...new Set(values.filter(Boolean))].sort();
 
+/** Undocumented transcript marker of the paying organization; only a digest leaves this module. */
+function organizationMarker(row) {
+  const marker = row?.type === "attachment" && row.attachment?.type === "credential_org" ? row.attachment : null;
+  if (!marker) return undefined;
+  const id = label(marker.organizationUuid);
+  return id ? digest("claude-organization", id) : null;
+}
+
+/** Latest organization marker in one session transcript, or null without evidence. */
+export function currentOrganization(home, sessionId) {
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId ?? "")) return null;
+  const root = path.join(home, ".claude", "projects");
+  let key = null;
+  let latest = "";
+  let projects = [];
+  try { projects = fs.readdirSync(root); } catch { return null; }
+  for (const project of projects) {
+    let text;
+    try { text = fs.readFileSync(path.join(root, project, `${sessionId}.jsonl`), "utf8"); } catch { continue; }
+    for (const line of text.split("\n")) {
+      if (!line.includes('"credential_org"')) continue;
+      let row;
+      try { row = JSON.parse(line); } catch { continue; }
+      const marker = organizationMarker(row);
+      const time = stamp(row.timestamp) ?? "";
+      if (marker !== undefined && time >= latest) { key = marker; latest = time; }
+    }
+  }
+  return key;
+}
+
 function discover(root) {
   if (!fs.existsSync(root)) return [];
   return fs.readdirSync(root, { withFileTypes: true }).flatMap(entry => {
@@ -150,12 +181,15 @@ function claudeRecord(id, snapshots) {
       item.usage.outputTokens < chronological[index - 1].usage.outputTokens)) {
     reasons.push("nonmonotonic_stream_usage");
   }
+  const organizations = sortedUnique(snapshots.map(item => item.organizationKey));
   const agents = sortedUnique(snapshots.map(item => item.agentId));
   const owners = sortedUnique(snapshots.filter(item => agents.length === 0 || item.agentId).map(item => item.sessionId));
   return {
     id,
     host: "claude",
     sessionId: owners.length === 1 ? owners[0] : null,
+    ...(organizations.length === 1 ? { organizationKey: organizations[0] } : {}),
+    ...(organizations.length > 1 ? { accountAttributionConflict: true } : {}),
     ...(owners.length > 1 ? { sessionIds: owners } : {}),
     parentSessionId: null,
     agentId: agents.length === 1 ? agents[0] : null,
@@ -546,12 +580,15 @@ export async function collectUsage({ claudeFiles = [], codexFiles = [], cache } 
   for (const file of sortedUnique(claudeFiles)) {
     const source = await cachedSource("claude", file, cache, async () => {
       const snapshots = [];
+      let organizationKey = null;
       const coverage = await scan(file, "claude", (row, stats) => {
+        const marker = organizationMarker(row);
+        if (marker !== undefined) organizationKey = marker;
         if (row.type === "assistant") stats.format = "claude_jsonl";
         const snapshot = claudeSnapshot(row);
         if (!snapshot) return;
         stats.usageSnapshots++;
-        snapshots.push(snapshot);
+        snapshots.push(organizationKey ? { ...snapshot, organizationKey } : snapshot);
       });
       return { coverage, snapshots };
     });

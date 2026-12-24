@@ -145,6 +145,8 @@ Aget 的合作寫入方使用 `.aget-write.lock` 與預期 hash；hook pending �
 
 一般非 board 工作可在開始及交回時使用 `node scripts/usage-ledger.mjs start-unplanned --host codex --session-id <actual-id> --account-id <alias>` 與 `end-unplanned --host codex --session-id <actual-id>`；`--account-id unknown` 明確移除已知帳號歸屬。切換帳號或 `/clear` 先結束原區間。請以宿主實際 session 或子代理識別登記，路由顯示名稱不等於請求識別。登入方案類別不足以辨別帳號。
 
+Claude Code 對話紀錄若含付費組織標記，同步時以其雜湊自動歸帳，同一電腦切換公司與個人帳號時不需逐次登記。各帳號登入後在該帳號的新 session 收到首次回覆後執行一次 `node scripts/usage-ledger.mjs bind-account --account-id <alias>`（session 取自 `CLAUDE_CODE_SESSION_ID`，或以 `--session-id` 指定），已匯入的同組織用量一併歸屬；帳本與輸出不含原始組織識別。未指定帳號的 `dispatch-check --host claude` 以目前 session 的最新標記選定帳號。沒有標記或未綁定的用量維持未知，`unattributedKnownUsd` 列出該宿主當月未歸屬的已知金額；與手動登記衝突時亦為未知。此標記是未公開的宿主格式，改版可能消失；同一 session 中途切換帳號是否立即寫入新標記尚未驗證，切換後請開新 session。Codex 仍使用手動登記。
+
 `usage-ledger.mjs sync`／`summary` 可傳 `--board-root <vault>/plan-boards`（或以 `MEMORY_VAULT` 提供 vault）；兩宿主使用同一 ledger 與 board root。`taskAttribution.groups` 依宿主、帳號、claim 彙總唯一請求，未規劃但有明確區間為 `unplanned`，缺證或衝突為 `unattributed`。子代理以已登記實際識別或可證明的父 session 區間歸屬；資料不足留未知。分組的已知等值小計、請求數與各帳號月度總額一致，未知金額仍為 null；`issues` 提示缺少或無法讀取的區間來源。單獨查帳不輸出請求、session 或原始內容。
 
 checkpoint 選用 `usageSummary` 陣列保存任務彙總快照，每列只含 `month`（YYYY-MM）、`host`、`accountId`（未知為 null）、`requests`、`pricedRequests`、`unknownRequests`、`knownEquivalentUsd`（無可計價請求為 null）。每個月、宿主、帳號一列。接續未傳時保留原快照，finalize 將其寫入 project status 後才刪交接；歷史重新匯入仍以 ledger 與保留的 board 區間為準。

@@ -157,7 +157,8 @@ export function evaluateMonthlyControl({ ledger, claims = [], resolve = () => ({
       const taskUsd = target.taskUsd ?? additionalUsd;
       const largeTask = meets(taskUsd, budgetUsd * LARGE_TASK_RATIO);
       if (largeTask) warnings.push("large_task_estimate");
-      results.push({ host, accountId, month, controlStatus: "active", budgetUsd, knownSpentUsd, ...reservation,
+      results.push({ host, accountId, month, controlStatus: "active", budgetUsd, knownSpentUsd,
+        unattributedKnownUsd: monthly.hosts[host].accounts.unknown.knownEquivalentUsd, ...reservation,
         additionalUsd, knownProjectedUsd, projectedKnownRatio: knownProjectedUsd === null ? null : knownProjectedUsd / budgetUsd,
         unknownProjection, lastSyncAt: sync.lastSyncAt, warnings,
         requiresConfirmation: target.newDispatch !== false && (largeTask || meets(knownProjectedUsd, budgetUsd)) });

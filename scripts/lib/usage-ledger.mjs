@@ -80,6 +80,10 @@ function preferRecord(left, right) {
     : (json(left.usage) >= json(right.usage) ? left : right);
   const result = { ...winner, ...mergeAccounts(left, right) };
   if (result.host === "claude") {
+    const organizations = uniq([left.organizationKey, right.organizationKey].filter(Boolean));
+    if (organizations.length === 1) result.organizationKey = organizations[0];
+    else delete result.organizationKey;
+    if (organizations.length > 1) Object.assign(result, { accountId: null, accountAttributionConflict: true });
     const sessions = uniq([left.sessionId, right.sessionId, ...(left.sessionIds ?? []), ...(right.sessionIds ?? [])].filter(Boolean));
     result.sessionId = sessions.length === 1 ? sessions[0] : null;
     if (sessions.length > 1) result.sessionIds = sessions;
@@ -232,8 +236,23 @@ export class UsageLedger {
       .all(prefix.length, prefix).map(row => [row.key.slice(prefix.length), parse(row.value)]));
   }
 
+  /** The user confirms once which local alias an organization digest belongs to. */
+  bindOrganization(host, organizationKey, accountId) {
+    validateHost(host);
+    validateAccountId(accountId);
+    if (!/^[0-9a-f]{64}$/.test(organizationKey ?? "")) throw new Error("ORGANIZATION_NOT_OBSERVED");
+    this.saveSetting(`account-organization:${host}:${organizationKey}`, accountId);
+  }
+
+  organizationAccount(host, organizationKey) {
+    return organizationKey ? this.setting(`account-organization:${host}:${organizationKey}`) : null;
+  }
+
   accountFor(record) {
-    const observed = observedAccount(record);
+    let observed = observedAccount(record);
+    if (observed.accountAttributionConflict) return observed;
+    const accountId = this.organizationAccount(record.host, record.organizationKey);
+    if (accountId) observed = mergeAccounts(observed, { accountId });
     if (observed.accountAttributionConflict) return observed;
     const resolved = this.resolveAccount(record);
     return resolved ? mergeAccounts(observed, resolved) : observed;

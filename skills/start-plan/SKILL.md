@@ -57,4 +57,6 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 
 新派工依 [plan-coord](../plan-coord/SKILL.md#派工前預算與現場確認) 先確認目標與驗收，再按執行步驟估列預算。使用現有 update 在 mutable progress 保存 Budget 及計畫摘要或引用。欄位及恢復規則見 [Dispatch budget](../../docs/runtime.md#dispatch-budget)。COORD 核對 validate 的結構結果、tasks 的 dispatch.budget_ready、計畫與授權、依賴及資源後放行。舊 active 任務可回報與完成，從 ready／waiting／blocked 進入 in_progress 則需要有效預算。
 
+帳號已設定月預算時，計畫先按剩餘預算分配：為每個 Task 估算成本，合計不超過剩餘可用金額，依優先順序排入。放不下的項目在計畫確認前列出選項，由使用者決定縮小範圍、延到下月、改用其他帳號或授權超額；無法估算的標未知，不當成零。
+
 已使用月度帳本時，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 設定 claim 的 `accountEstimates`，核對 `usageControl`。超出已設定帳號預算的新派工須有相符 `usageApprovals`，普通 task approval 不等於超額授權。

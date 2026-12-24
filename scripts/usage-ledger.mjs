@@ -9,6 +9,7 @@ import { syncUsage, syncStatus, nativeRateWindows } from "./lib/usage-sync.mjs";
 import { createUsageResolver, loadUsageBindings, standaloneBindingsPath, summarizeTaskUsage, updateStandaloneBinding } from "./lib/usage-bindings.mjs";
 import { loadActiveUsageClaims } from "./lib/board.mjs";
 import { acceptMonthlyApprovals, checkMonthlyControl } from "./lib/usage-control.mjs";
+import { currentOrganization } from "./lib/usage-meter.mjs";
 import { locked } from "./lib/files.mjs";
 import { calibrateUsage, calibrationTarget, normalizeCalibrationEvidence } from "./lib/usage-calibration.mjs";
 
@@ -17,6 +18,7 @@ const HELP = {
     "sync [--full] [--home <directory>] [--db <file>] [--board-root <directory>] [--month YYYY-MM] [--host <host> --account-id <alias>]",
     "summary [--dashboard] [--db <file>] [--board-root <directory>] [--month YYYY-MM] [--host <host> --account-id <alias> --session-id <actual-id>]",
     "set-budget --host claude|codex --account-id <alias> [--account-class <plan>] --usd <amount|off> [--db <file>]",
+    "bind-account --account-id <alias> [--session-id <actual-id>] [--db <file>]",
     "start-unplanned --host claude|codex --session-id <actual-id> [--account-id <alias|unknown>] [--account-class <plan>] [--db <file>]",
     "end-unplanned --host claude|codex --session-id <actual-id> [--db <file>]",
     "dispatch-check --host claude|codex [--account-id <alias|unknown> | --session-id <actual-id>] [--remaining-usd <amount|unknown>] [--continuing] [--db <file>] [--board-root <directory>]",
@@ -27,11 +29,26 @@ const HELP = {
   runtime: "Node.js 22.13+ with node:sqlite",
 };
 
-function selectExecutionAccount(values, resolve, now, allowUnknown = false) {
+/** Without an explicit account, a Claude Code caller is identified by its own session. */
+function observedAccountId(values, home, db) {
+  if (values.host !== "claude" || !fs.existsSync(db)) return null;
+  const sessionId = values["session-id"] ?? (values["account-id"] ? null : process.env.CLAUDE_CODE_SESSION_ID);
+  const key = sessionId ? currentOrganization(home, sessionId) : null;
+  if (!key) return null;
+  let ledger;
+  try {
+    ledger = new UsageLedger(db);
+    return ledger.organizationAccount("claude", key);
+  } catch { return null; /* The control check reports an unavailable ledger. */ }
+  finally { ledger?.close(); }
+}
+
+function selectExecutionAccount(values, resolve, now, observed, allowUnknown = false) {
   if (allowUnknown && values["account-id"] === "unknown") return null;
   const active = values["session-id"] ? resolve({ host: values.host, sessionId: values["session-id"], timestamp: now }) : null;
   const conflict = active?.accountAttributionConflict || (active?.accountId && values["account-id"] && active.accountId !== values["account-id"]);
-  return conflict ? null : values["account-id"] ?? active?.accountId ?? null;
+  const selected = values["account-id"] ?? active?.accountId ?? null;
+  return conflict || (observed && selected && observed !== selected) ? null : selected ?? observed;
 }
 
 async function main() {
@@ -50,7 +67,8 @@ async function main() {
   });
   const [command] = positionals;
   if (values.help || !command) return HELP;
-  if (positionals.length !== 1 || !["sync", "summary", "set-budget", "start-unplanned", "end-unplanned", "dispatch-check", "calibrate"].includes(command)) throw new Error("INVALID_COMMAND");
+  if (positionals.length !== 1 || !["sync", "summary", "set-budget", "bind-account", "start-unplanned", "end-unplanned", "dispatch-check", "calibrate"].includes(command)) throw new Error("INVALID_COMMAND");
+  if (command === "bind-account") values.host ??= "claude";
   if ((values.host || values["account-id"] || values["account-class"] || values["session-id"] || values.dashboard) && !HOSTS.includes(values.host)) throw new Error("INVALID_HOST");
   if (values["account-class"] && !["set-budget", "start-unplanned"].includes(command)) throw new Error("INVALID_COMMAND_OPTION");
   if (command !== "sync" && (values.full || values.background || values.quiet)) throw new Error("INVALID_COMMAND_OPTION");
@@ -68,6 +86,13 @@ async function main() {
     return updateStandaloneBinding(standaloneFile, { state: command === "start-unplanned" ? "start" : "end",
       host: values.host, sessionId: values["session-id"], accountId: values["account-id"] === "unknown" ? null : values["account-id"],
       accountClass: values["account-class"] });
+  }
+  if (command === "bind-account") {
+    if (values.host !== "claude") throw new Error("INVALID_HOST");
+    const organizationKey = currentOrganization(home, values["session-id"] ?? process.env.CLAUDE_CODE_SESSION_ID);
+    const ledger = new UsageLedger(db);
+    try { ledger.bindOrganization(values.host, organizationKey, values["account-id"]); } finally { ledger.close(); }
+    return { signal: "ACCOUNT_BOUND", host: values.host, accountId: values["account-id"] };
   }
   const month = values.month ?? ledgerMonth();
 
@@ -93,7 +118,7 @@ async function main() {
       if (values.month !== undefined && values.month !== currentMonth) throw new Error("INVALID_CONTROL_MONTH");
       const { bindings } = loadUsageBindings({ boardRoot, standaloneFile });
       const resolve = createUsageResolver(bindings);
-      const selected = selectExecutionAccount(values, resolve, now, true);
+      const selected = selectExecutionAccount(values, resolve, now, observedAccountId(values, home, db), true);
       const active = loadActiveUsageClaims(boardRoot, now);
       const evaluations = checkMonthlyControl({ db, boardRoot, claims: active.claims, claimIssues: active.issues, now,
         targets: [{ host: values.host, accountId: selected, additionalUsd: remaining, newDispatch: !values.continuing }] });
@@ -139,7 +164,8 @@ async function main() {
         coverage: Object.fromEntries(HOSTS.map(host => [host, ledger.coverage(host)])), issues, asOf, target }), false);
     } finally { ledger.close(); }
   }
-  const selectedAccount = selectExecutionAccount(values, resolve, new Date().toISOString());
+  const selectedAccount = selectExecutionAccount(values, resolve, new Date().toISOString(),
+    values["session-id"] ? observedAccountId(values, home, db) : null);
   const summaryOptions = selectedAccount ? { accountIds: { [values.host]: selectedAccount } } : {};
   const ledger = new UsageLedger(db, { resolveAccount: resolve });
   try {

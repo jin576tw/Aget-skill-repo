@@ -174,3 +174,75 @@ test("declared conflict suppresses incoming account identity", () => {
   assert.equal(ledger.listRecords()[0].accountAttributionConflict, true);
   ledger.close();
 });
+
+const marker = (organizationUuid, timestamp, sessionId = "claude-session") => ({ type: "attachment", timestamp, sessionId,
+  attachment: { type: "credential_org", organizationUuid } });
+const reply = (id, timestamp, sessionId = "claude-session", extra = {}) => ({ ...claude(id), timestamp, sessionId, ...extra });
+const COMPANY = "11111111-aaaa-4aaa-8aaa-111111111111", PERSONAL = "22222222-bbbb-4bbb-8bbb-222222222222";
+
+test("switching Claude accounts on one machine attributes usage by paying organization", async t => {
+  const home = tempHome(t);
+  const day = n => `2026-12-${n}T00:00:00.000Z`;
+  const projects = ".claude/projects/example/";
+  write(home, projects + "company.jsonl", [marker(COMPANY, day(10), "company"), reply("c1", day(10), "company")]);
+  write(home, projects + "personal.jsonl", [marker(PERSONAL, day(11), "personal"), reply("p1", day(11), "personal")]);
+  // The marker changes inside a resumed session, and a child transcript carries its own marker.
+  write(home, projects + "resumed.jsonl", [marker(COMPANY, day(12), "resumed"), reply("c2", day(12), "resumed"),
+    marker(PERSONAL, day(13), "resumed"), reply("p2", day(13), "resumed")]);
+  write(home, projects + "resumed/subagents/agent-child.jsonl", [marker(COMPANY, day(12), "resumed"),
+    reply("c3", day(12), "resumed", { agentId: "child" })]);
+  write(home, projects + "legacy.jsonl", [reply("u1", day(14), "legacy")]);
+  // Copies of one request with contradicting markers stay unknown.
+  write(home, projects + "copy-a.jsonl", [marker(COMPANY, day(15), "copy"), reply("x1", day(15), "copy")]);
+  write(home, projects + "copy-b.jsonl", [marker(PERSONAL, day(15), "copy"), reply("x1", day(15), "copy")]);
+  runCli(home, ["sync"]);
+  const requests = () => {
+    const { accounts } = runCli(home, ["summary", "--month", month]).hosts.claude;
+    return Object.fromEntries(Object.entries(accounts).map(([id, item]) => [id, item.requests]));
+  };
+  assert.deepEqual(requests(), { unknown: 7 });
+  assert.equal(runCli(home, ["bind-account", "--account-id", "company", "--session-id", "company"]).signal, "ACCOUNT_BOUND");
+  assert.deepEqual(requests(), { company: 3, unknown: 4 });
+  runCli(home, ["bind-account", "--account-id", "personal", "--session-id", "personal"]);
+  runCli(home, ["sync", "--full"]);
+  assert.deepEqual(requests(), { company: 3, personal: 2, unknown: 2 });
+
+  runCli(home, ["set-budget", "--host", "claude", "--account-id", "company", "--usd", "0.0001"]);
+  const cli = (args, env = {}) => {
+    const result = spawnSync(process.execPath, [path.join(root, "scripts/usage-ledger.mjs"), ...args, "--home", home],
+      { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home, MEMORY_VAULT: "", CLAUDE_CODE_SESSION_ID: "", ...env } });
+    return { status: result.status, output: JSON.parse(result.stdout) };
+  };
+  const check = (sessionId, ...args) => cli(["dispatch-check", "--host", "claude", "--remaining-usd", "1", ...args],
+    { CLAUDE_CODE_SESSION_ID: sessionId });
+  const company = check("company");
+  assert.equal(company.status, 2);
+  assert.equal(company.output.evaluations[0].accountId, "company");
+  const personal = check("resumed");
+  assert.equal(personal.status, 0);
+  assert.equal(personal.output.evaluations[0].accountId, "personal");
+  assert.equal(personal.output.evaluations[0].controlStatus, "inactive");
+  assert.equal(check("legacy").output.evaluations[0].controlStatus, "unknown_account");
+  // Naming another executor explicitly is allowed; contradicting a named session is not.
+  assert.equal(check("personal", "--account-id", "company").output.evaluations[0].accountId, "company");
+  assert.equal(check("", "--account-id", "company", "--session-id", "personal").output.evaluations[0].controlStatus, "unknown_account");
+  assert.deepEqual(cli(["bind-account", "--account-id", "company", "--session-id", "legacy"]), { status: 1, output: { error: "ORGANIZATION_NOT_OBSERVED" } });
+
+  updateStandaloneBinding(standaloneBindingsPath(defaultLedgerPath(home)), { state: "start", host: "claude",
+    sessionId: "company", accountId: "personal" }, day(10));
+  assert.deepEqual(requests(), { company: 2, personal: 2, unknown: 3 });
+  const stored = fs.readFileSync(defaultLedgerPath(home)).toString("latin1");
+  assert.equal(stored.includes(COMPANY) || stored.includes(PERSONAL), false);
+});
+
+test("an existing ledger gains organization evidence after the parser changes", async t => {
+  const home = tempHome(t);
+  const source = ".claude/projects/example/company.jsonl";
+  const ledger = new UsageLedger(defaultLedgerPath(home));
+  t.after(() => ledger.close());
+  write(home, source, [reply("c1", date, "company")]);
+  await syncUsage(ledger, home);
+  write(home, source, [marker(COMPANY, before, "company"), reply("c1", date, "company")]);
+  await syncUsage(ledger, home);
+  assert.match(ledger.listRecords()[0].organizationKey, /^[0-9a-f]{64}$/);
+});
