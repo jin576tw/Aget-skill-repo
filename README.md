@@ -1,6 +1,6 @@
 # Aget Work
 
-最近異動時間：2026-11-19 12:48（UTC+08:00）
+最近異動時間：2026-12-24 17:52（UTC+08:00）
 
 給 Claude Code 與 Codex 使用的開發工具庫：31 個 skills、3 個 Agents、Node 腳本與選用 hooks。
 
@@ -277,22 +277,30 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 內容 | 31 個 skills、3 個 Agents |
 | 安裝驗收 | 對目標執行 `setup-work --check`，預期回傳 `SETUP_CURRENT`（changes、removed 皆空）。 |
 
-本版調整：
+本版調整（2026-12-24，減少過度設計與 token 用量）：
 
-- `rules/development.md`：最高原則「最小可行、不過度設計」；固定的多步驟流程優先用腳本；小型任務由主會話完成，範圍大、需隔離或可並行時才派 subagent。
-- `rules/model-profiles.json`：新增 `claude-fable-5-2`；Opus 5.5、Sonnet 5.5、Haiku 5.5 補選模與 effort 準則（依 2026-11-09 模型選擇文章）。
-- 探索、測試與審查規則由共用 skills 提供。Claude 的 Agent 收斂為 `code-reader`、`reviewer`、`worker`。
-- GPT-6.2 Sol（balanced）及 Astra（frontier）納入模型表。
-- `skills/plan-coord`：主會話預設負責整張看板。派工前確認目標與驗收、按步驟編列預算，並保留 Claude Code 透過 `ListAgents` 名稱聯絡 session 的方式。
+| 項目 | 調整前 | 調整後 |
+|---|---|---|
+| Skills | 36 | 31；合併重疊的 skill，見上方「舊 skill 對照」 |
+| Agents | 5 | 3；`code-reader`、`reviewer`、`worker` |
+| `start-work`、`start-plan`、`plan-coord` 主文 | 28.8KB | 14.3KB；重複的 session 登記規則改為一份共用參考 |
+| 派工的開場上下文 | `general-purpose` 約 6.8 萬 token（歷史中位數） | `reviewer`、`worker` 約 1.3 萬 token（各實測一次） |
+| Claude SessionStart 模型指引 | 每次約 4,150 字 | 不再注入；Codex 保留，模型表仍供派工使用 |
+
+- **用腳本減少回合**：`verify.mjs` 一次跑完檢查並只回摘要；`session-brief.mjs` 一次取得開場資訊；plan-board `claim` 一次完成認領、預算與 session 登記，缺少的欄位一次列出。
+- **派工原則**：小型集中任務與範圍明確的查找由主會話完成；範圍大、需要隔離或可並行時才派 subagent，並選最小的模型與工具權限。
+- **尚未驗證**：合併後 skill 的自動觸發率、Windows 與 Codex 實機，以及實際任務節省量。
 
 更新流程（repo 為唯一來源，不在宿主目錄直接改工具）：
 
 ```sh
 git pull --ff-only
-node scripts/setup-work.mjs --scope user --platform both --hooks --check
-node scripts/setup-work.mjs --scope user --platform both --hooks
-node scripts/setup-work.mjs --scope user --platform both --hooks --check   # 應為 SETUP_CURRENT
+node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hooks --check
+node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hooks
+node scripts/setup-work.mjs --scope user --target "$HOME" --platform both --hooks --check   # 應為 SETUP_CURRENT
 ```
+
+從 36 個 skills 的版本更新時，setup 會移除自己安裝過的舊 skill 與 Agent；專案設定、提示或看板若寫死舊名稱，請依對照表改用新名稱。更新後開新 session 才會載入。
 
 已知限制：setup 只管理 `aget-*` 名稱，不會偵測或清理宿主目錄中不帶前綴的同名舊副本；同步後以兩宿主的 `aget-*` 檔案雜湊核對來源，並另行盤點同名舊副本。
 
