@@ -4,12 +4,18 @@ import {
   atomic,
   locked,
   workspaceInfo,
+  foreignWorkspaceInfo,
   safe,
   fail,
 } from "./files.mjs";
 import path from "node:path";
+import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { registerSession, renderSessionTable, sessionTable } from "./board-sessions.mjs";
+import { bindingLine, parseUsageBindings, registerUsageBinding, transitionUsageBindings } from "./usage-bindings.mjs";
+import { defaultLedgerPath } from "./usage-ledger.mjs";
+import { acceptMonthlyApprovals, activeUsageClaim, approvalLine, checkMonthlyControl, dispatchTargets,
+  normalizeAccountEstimates, parseUsageApprovals } from "./usage-control.mjs";
 export const contractHash = (s) => sha(s.replace(/\r\n?/g, "\n").trim());
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function field(s, k, optional = false) {
@@ -38,7 +44,7 @@ function block(s, type, id) {
   return { raw: m[0][0], body: m[0][1] };
 }
 // Budget lives in mutable progress; historical contracts remain unchanged.
-const budgetKeys = ["model", "effort", "maxMinutes", "maxRepairRounds", "verification", "approval", "tokenEstimate", "costEstimate"];
+const budgetKeys = ["model", "effort", "maxMinutes", "maxRepairRounds", "verification", "approval", "tokenEstimate", "costEstimate", "accountEstimates"];
 function budgetReasons(budget) {
   if (!budget) return ["budget_missing"];
   if (typeof budget !== "object" || Array.isArray(budget)) return ["budget_invalid"];
@@ -49,6 +55,10 @@ function budgetReasons(budget) {
     reasons.push("budget_invalid:maxMinutes");
   if (!Number.isSafeInteger(budget.maxRepairRounds) || budget.maxRepairRounds < 0)
     reasons.push("budget_invalid:maxRepairRounds");
+  if (budget.accountEstimates !== undefined) {
+    try { normalizeAccountEstimates(budget.accountEstimates, new Date().toISOString()); }
+    catch { reasons.push("budget_invalid:accountEstimates"); }
+  }
   return reasons;
 }
 function progressBudget(body) {
@@ -74,14 +84,14 @@ const states = [
   "completed",
   "superseded",
 ];
-export function parseBoard(input, workspace) {
+export function parseBoard(input, workspace, identifyWorkspace = workspaceInfo) {
   const text = input.replace(/\r\n?/g, "\n");
   if (field(text, "Handover-Type") !== "plan-board") fail("PLAN_BOARD_INVALID");
   const plan = field(text, "Plan-ID");
   if (!/^[A-Z0-9][A-Z0-9-]*$/.test(plan)) fail("INVALID_PLAN_ID");
   if (
-    workspaceInfo(field(text, "Workspace")).normalized !==
-    workspaceInfo(workspace).normalized
+    identifyWorkspace(field(text, "Workspace")).normalized !==
+    identifyWorkspace(workspace).normalized
   )
     fail("TASK_WORKSPACE_MISMATCH");
   const revision = Number(field(text, "Plan-Revision"));
@@ -113,7 +123,12 @@ export function parseBoard(input, workspace) {
   for (const r of rows) {
     r.block = block(text, "TASK", r.task);
     r.contract = block(r.block.body, "CONTRACT", r.task);
-    Object.assign(r, progressBudget(block(r.block.body, "PROGRESS", r.task).body));
+    const progress = block(r.block.body, "PROGRESS", r.task).body;
+    Object.assign(r, progressBudget(progress));
+    r.usageBindings = parseUsageBindings(progress);
+    r.usageApprovals = parseUsageApprovals(progress);
+    if (r.usageBindings.some(item => item.taskId !== `${plan}:${r.task}` || item.classification !== "task"))
+      fail("INVALID_USAGE_BINDING");
     if (
       field(r.block.body, "Contract-SHA256").toLowerCase() !==
       contractHash(r.contract.body)
@@ -170,6 +185,67 @@ export function parseBoard(input, workspace) {
   )
     fail("PLAN_STATUS_MISMATCH");
   return { text, plan, revision, status, rows, ...sessionTable(text, plan, rows) };
+}
+
+/** Called under the board-root write lock on mutations; readers report all missing inputs. */
+export function loadActiveUsageClaims(root, now = new Date().toISOString(), override) {
+  const claims = [];
+  const issues = { rootUnavailable: false, invalidClaimBoards: 0 };
+  let entries = [];
+  if (root) {
+    try { entries = fs.readdirSync(root, { withFileTypes: true }); }
+    catch { issues.rootUnavailable = true; }
+  } else issues.rootUnavailable = true;
+  const add = (parsed, workspaceKey) => {
+    for (const row of parsed.rows) {
+      const claim = activeUsageClaim(row, workspaceKey, parsed.plan, now);
+      if (claim) claims.push(claim);
+    }
+  };
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+    try {
+      const file = safe(root, entry.name);
+      if (file === override?.file) continue;
+      const data = read(file)?.replace(/\r\n?/g, "\n");
+      if (!data?.includes("Handover-Type: plan-board")) continue;
+      const workspace = field(data, "Workspace");
+      const identify = value => foreignWorkspaceInfo(value) ?? workspaceInfo(value);
+      const parsed = parseBoard(data, workspace, identify);
+      if (parsed.status !== "completed") add(parsed, identify(workspace).prefix);
+    } catch { issues.invalidClaimBoards++; }
+  }
+  if (override) add(override.board, override.workspaceKey);
+  return { claims, issues };
+}
+
+function setProgressLine(text, task, key, value) {
+  if (!value) return text;
+  const progress = block(text, "PROGRESS", task);
+  const pattern = new RegExp("^- " + key + ":.*$", "m");
+  const updated = pattern.test(progress.raw) ? progress.raw.replace(pattern, () => value)
+    : progress.raw.replace(`<!-- START-PLAN:PROGRESS:${task}:BEGIN -->\n`, match => match + value + "\n");
+  return text.replace(progress.raw, () => updated);
+}
+
+function controlBoardDispatch({ p, file, workspaceKey, parsed, task, targets, now }) {
+  const row = parsed.rows.find(item => item.task === task);
+  const claim = activeUsageClaim(row, workspaceKey, parsed.plan, now);
+  const db = p.ledgerDb ?? defaultLedgerPath();
+  const known = targets.some(target => target.accountId) && fs.existsSync(db);
+  const active = known ? loadActiveUsageClaims(p.root, now, { file, board: parsed, workspaceKey }) : { claims: [], issues: {} };
+  const evaluations = checkMonthlyControl({ db, boardRoot: p.root,
+    claims: active.claims, targets, now, claimIssues: active.issues,
+    bindingOverride: { file, bindings: parsed.rows.flatMap(item => item.usageBindings) } });
+  if (!claim) {
+    const missing = evaluations.map(result => ({ ...result, warnings: [...result.warnings, "dispatch_claim_missing"] }));
+    if (missing.some(result => result.requiresConfirmation)) fail("MONTHLY_BUDGET_CONFIRMATION_REQUIRED: " + JSON.stringify(missing));
+    return { evaluations: missing, approvals: row.usageApprovals };
+  }
+  const accepted = acceptMonthlyApprovals({ evaluations, previous: row.usageApprovals, provided: p.usageApprovals ?? [],
+    claim: row.claim, claimKey: claim?.claimKey, now });
+  if (accepted.unresolved.length) fail("MONTHLY_BUDGET_CONFIRMATION_REQUIRED: " + JSON.stringify(accepted.unresolved));
+  return accepted;
 }
 // Mechanical wave candidates only; COORD still judges checkpoints, isolation and evidence.
 function waves(rows, eligible) {
@@ -291,13 +367,30 @@ export function board(p) {
       if (sha(original) !== p.expectedHash) fail("PLAN_CONCURRENT_UPDATE");
       const now = new Date().toISOString();
       const registration = registerSession(b, task, p, now, randomUUID);
-      const next = registration.text
+      const entry = b.rows.find(row => row.task === task);
+      const bindings = registerUsageBinding(entry.usageBindings, { session: registration.session,
+        input: p.session, task: entry, plan: b.plan, workspaceKey: w.prefix, now });
+      const updated = setProgressLine(registration.text, task, "Usage-Bindings", bindingLine(bindings));
+      let next = updated
         .replace(/^- Plan-Revision:.*$/m, `- Plan-Revision: ${b.revision + 1}`)
         .replace(/^- Updated:.*$/m, `- Updated: ${now}`);
+      const parsed = parseBoard(next, workspace);
+      let usageControl;
+      if (registration.session.state === "dispatched") {
+        const previous = entry.usageBindings.find(item => item.registrationId === registration.session.id && item.endedAt === null);
+        const current = bindings.find(item => item.registrationId === registration.session.id && item.endedAt === null);
+        const accountId = current ? current.accountId : p.session?.accountId ?? null;
+        const targets = [{ host: current?.host ?? registration.session.host, accountId,
+          ...(!current && accountId ? { additionalUsd: null } : {}),
+          newDispatch: !previous || previous.accountId !== accountId }];
+        const result = controlBoardDispatch({ p, file, workspaceKey: w.prefix, parsed, task, targets, now });
+        usageControl = result.evaluations;
+        next = setProgressLine(next, task, "Usage-Approvals", approvalLine(result.approvals));
+      }
       parseBoard(next, workspace);
       const output = original.includes("\r\n") ? next.replace(/\n/g, "\r\n") : next;
       atomic(file, output, sha(original));
-      return { signal: "SESSION_REGISTERED", hash: sha(output), session: registration.session };
+      return { signal: "SESSION_REGISTERED", hash: sha(output), session: registration.session, ...(usageControl ? { usageControl } : {}) };
     }
     if (action === "complete") {
       if (sha(original) !== p.expectedHash) fail("PLAN_CONCURRENT_UPDATE");
@@ -356,9 +449,16 @@ export function board(p) {
     let budgetLine = progressBefore.body.split("\n").filter(l => /^- Budget:/.test(l)).join("\n");
     let budget = r.budget;
     if (p.budget !== undefined) {
-      const reasons = budgetReasons(p.budget);
+      const inputBudget = { ...p.budget };
+      if (inputBudget.accountEstimates !== undefined) {
+        try { inputBudget.accountEstimates = normalizeAccountEstimates(inputBudget.accountEstimates, now, true); }
+        catch { fail("DISPATCH_BUDGET_REQUIRED: budget_invalid:accountEstimates"); }
+      } else if (r.claim !== "-" && r.claim === claim && r.budget?.accountEstimates !== undefined) {
+        inputBudget.accountEstimates = r.budget.accountEstimates;
+      }
+      const reasons = budgetReasons(inputBudget);
       if (reasons.length) fail("DISPATCH_BUDGET_REQUIRED: " + reasons.join(", "));
-      budget = Object.fromEntries(budgetKeys.filter(k => p.budget[k] !== undefined).map(k => [k, p.budget[k]]));
+      budget = Object.fromEntries(budgetKeys.filter(k => inputBudget[k] !== undefined).map(k => [k, inputBudget[k]]));
       const oldConfig = r.budget && Object.fromEntries(budgetKeys.filter(k => r.budget[k] !== undefined).map(k => [k, r.budget[k]]));
       if (budgetLine && JSON.stringify(oldConfig) !== JSON.stringify(budget) &&
           (typeof p.budgetReason !== "string" || !p.budgetReason.trim()))
@@ -387,6 +487,8 @@ export function board(p) {
     const at = lines.findIndex((l) => /^- History:/.test(l));
     const history = at < 0 ? [] : lines.slice(at + 1);
     const current = (at < 0 ? lines : lines.slice(0, at))
+      .filter(l => !/^- Usage-Bindings:/.test(l))
+      .filter(l => !/^- Usage-Approvals:/.test(l))
       .filter(l => !/^- Budget:/.test(l) || l !== budgetLine)
       .map((l) => l.replace(/^\s*-\s*/, "").trim())
       .join("; ");
@@ -394,9 +496,11 @@ export function board(p) {
       history.unshift(`  - Budget change: ${clean(p.budgetReason)}`);
     if (current)
       history.unshift(`  - r${r.revision} ${r.status}: ${clean(current)}`);
+    const usageLine = bindingLine(transitionUsageBindings(r.usageBindings, r, p.status, claim, now));
+    const approvalsLine = approvalLine(r.usageApprovals);
     changed = changed.replace(
       progress.raw,
-      () => `<!-- START-PLAN:PROGRESS:${task}:BEGIN -->\n- Updated: ${now}\n- Summary: ${clean(p.summary)}\n- Evidence: ${clean(p.evidence)}\n${budgetLine ? budgetLine + "\n" : ""}${history.length ? "- History:\n" + history.join("\n") + "\n" : ""}<!-- START-PLAN:PROGRESS:${task}:END -->`,
+      () => `<!-- START-PLAN:PROGRESS:${task}:BEGIN -->\n- Updated: ${now}\n- Summary: ${clean(p.summary)}\n- Evidence: ${clean(p.evidence)}\n${budgetLine ? budgetLine + "\n" : ""}${usageLine ? usageLine + "\n" : ""}${approvalsLine ? approvalsLine + "\n" : ""}${history.length ? "- History:\n" + history.join("\n") + "\n" : ""}<!-- START-PLAN:PROGRESS:${task}:END -->`,
     );
     let next = b.text
       .replace(r.block.raw, () => changed)
@@ -413,6 +517,16 @@ export function board(p) {
       .replace(/^- Updated:.*$/m, `- Updated: ${now}`);
     const updated = parseBoard(next, workspace);
     if (b.summary && !r.extra) next = renderSessionTable(updated);
+    let usageControl;
+    if (p.status === "in_progress") {
+      const proposed = activeUsageClaim(updated.rows.find(row => row.task === task), w.prefix, b.plan, now);
+      const prior = dispatchTargets(activeUsageClaim(r, w.prefix, b.plan, now));
+      const targets = dispatchTargets(proposed).map(target => ({ ...target,
+        newDispatch: r.status !== "in_progress" || !prior.some(item => item.host === target.host && item.accountId === target.accountId) }));
+      const result = controlBoardDispatch({ p, file, workspaceKey: w.prefix, parsed: updated, task, targets, now });
+      usageControl = result.evaluations;
+      next = setProgressLine(next, task, "Usage-Approvals", approvalLine(result.approvals));
+    }
     parseBoard(next, workspace);
     atomic(file, next, sha(original));
     return {
@@ -421,6 +535,7 @@ export function board(p) {
       task_id: `${b.plan}:${task}`,
       status: p.status,
       claim_id: claim,
+      ...(usageControl ? { usageControl } : {}),
     };
   });
 }

@@ -12,6 +12,8 @@ description: 凡是要改動專案檔案的開發需求（新增或修改功能�
 ## 判斷與驗收
 
 - 清楚集中的需求直接處理；跨 session、共享依賴或多項交付需要持久協調時，使用 start-plan。已有計畫則接續，不重做 intake 或已完成目標。
+- 已使用共用用量帳本時，board 任務依 start-plan 登記執行區間；一般工作依 [usage attribution](../../docs/runtime.md#usage-attribution) 登記 `start-unplanned`／`end-unplanned`，以已核對的宿主 session 及本機帳號別名為準。帳號、任務或 session 切換時結束舊區間，缺證保留未知。
+- 新派工或獨立額外模型呼叫前，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 核對實際執行工具及帳號的剩餘預算與預估成本，使用 board `usageControl` 或一般工作 `dispatch-check`。只有已設定月預算的帳號啟用 80% 提醒與 100% 新派工確認；已在進行中的工作仍依剩餘驗收及原派工上限管理。未知帳號或帳本不可用記警告，需超額時保存實際使用者授權，不自動換模型。
 - 任務開始依 [模型派工](references/model-dispatch.md) 評估規模並主動派工；有獨立子任務的中型需求及大型跨模組／多階段需求，在宿主允許且有授權時拆解並委派，可並行則並行。主會話保留整合及驗收責任。
 - 未知只補足會改變交付的資訊；需求未定義的規則（如比對方式、欄位、錯誤格式）不自行擴充，採不增加行為的解讀並回報待確認。沿用已有授權，不在每個環節重複確認。需不可逆操作、外部發布或決策缺口時依適用授權處理。
 - 需求／spec 與實作、測試保持可追溯。適用已核准 SA 時核對順序、欄位、訊息、驗收條件，避免照錯誤 spec 做也判通過。

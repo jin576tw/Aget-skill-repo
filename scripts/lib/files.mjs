@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 export const sha = (value) => createHash("sha256").update(value).digest("hex");
 export const fail = (code) => {
@@ -79,56 +78,22 @@ export function append(file, text) {
 }
 
 const lockName = ".aget-write.lock";
-const lockPrefix = lockName + "-";
-const lockPattern = /^\.aget-write\.lock-([0-9a-z]+)-(\d+)-[0-9a-f-]+$/;
-function legacyLock(root) {
-  const file = safe(root, lockName);
-  try { fs.lstatSync(file); return file; } catch (e) { if (e.code === "ENOENT") return null; throw e; }
-}
-function pidIsAlive(pid) {
-  try { process.kill(pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; }
-}
-function processStartedBefore(pid, acquiredAt) {
-  if (process.platform !== "win32") return true;
-  const command = "(Get-Process -Id " + pid + " -ErrorAction SilentlyContinue).StartTime.ToUniversalTime().ToString('o')";
-  const result = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", command], { encoding: "utf8", timeout: 2000, windowsHide: true });
-  if (result.error || result.status !== 0) return true;
-  const started = Date.parse(result.stdout.trim());
-  return Number.isNaN(started) || started <= acquiredAt;
-}
-function lockCandidates(root) {
-  return fs.readdirSync(root).filter((name) => name.startsWith(lockPrefix)).sort().map((name) => {
-    const match = name.match(lockPattern);
-    if (!match) fail("WRITE_LOCKED");
-    const file = safe(root, name);
-    const stat = fs.lstatSync(file);
-    if (!stat.isDirectory()) fail("WRITE_LOCKED");
-    return { name, file, pid: Number(match[2]), acquiredAt: Number.parseInt(match[1], 36) };
-  });
-}
-function recoverDeadLocks(root) {
-  for (const candidate of lockCandidates(root)) {
-    if (!Number.isSafeInteger(candidate.pid) || !Number.isSafeInteger(candidate.acquiredAt) || (pidIsAlive(candidate.pid) && processStartedBefore(candidate.pid, candidate.acquiredAt))) continue;
-    // Recovery requires a dead/reused owner PID. This is not a time lease.
-    fs.rmSync(candidate.file, { recursive: true, force: false });
-  }
-}
+
 export function locked(root, fn) {
   root = fs.realpathSync(root);
-  // Preserve an existing legacy lock exactly as-is; it has no owner identity.
-  if (legacyLock(root)) fail("WRITE_LOCKED");
-  recoverDeadLocks(root);
-  if (lockCandidates(root).length) fail("WRITE_LOCKED");
-  const stamp = Date.now().toString(36).padStart(10, "0");
-  const name = lockPrefix + stamp + "-" + process.pid + "-" + randomUUID();
-  const lock = safe(root, name);
-  try { fs.mkdirSync(lock, { mode: 0o700 }); } catch (e) { if (e.code === "EEXIST") fail("WRITE_LOCKED"); throw e; }
+  const lock = safe(root, lockName);
   try {
-    // Directory names sort by acquisition order, so exactly one contender wins.
-    if (legacyLock(root) || lockCandidates(root)[0]?.name !== name) fail("WRITE_LOCKED");
+    fs.mkdirSync(lock, { mode: 0o700 });
+  } catch (e) {
+    if (e.code === "EEXIST") fail("WRITE_LOCKED");
+    throw e;
+  }
+  try {
+    // Older installed writers use suffixed locks and check the fixed lock before entering.
+    if (fs.readdirSync(root).some(name => name.startsWith(lockName + "-"))) fail("WRITE_LOCKED");
     return fn();
   } finally {
-    fs.rmSync(lock, { recursive: true, force: true });
+    fs.rmdirSync(lock);
   }
 }
 function workspaceKey(resolved, windows, basename) {

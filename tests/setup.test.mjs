@@ -140,7 +140,7 @@ test("both installed host commands write Stop journals and ignore SubagentStop",
         stop_hook_active: false, last_assistant_message: "相容測試 OK",
       }),
       encoding: "utf8",
-      env: { ...process.env, MEMORY_VAULT: path.join(dir, "wrong-vault") },
+      env: { ...process.env, HOME: dir, USERPROFILE: dir, MEMORY_VAULT: path.join(dir, "wrong-vault") },
     });
     fs.writeFileSync(log, "", { flag: "a" });
     const before = fs.readFileSync(log, "utf8");
@@ -180,7 +180,7 @@ test("nearest hooks installation above cwd owns the Stop journal", (t) => {
   const runAll = (cwd) => {
     for (const cmd of [...commands(home), ...commands(project)]) {
       const r = spawnSync(cmd, {
-        shell: true, cwd, encoding: "utf8",
+        shell: true, cwd, encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home },
         input: JSON.stringify({ hook_event_name: "Stop", session_id: "owner", cwd, last_assistant_message: "owner" }),
       });
       assert.equal(r.status, 0, r.stderr);

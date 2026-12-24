@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { UsageLedger, defaultLedgerPath } from "../scripts/lib/usage-ledger.mjs";
+import { syncUsage, nativeRateWindows, syncStatus } from "../scripts/lib/usage-sync.mjs";
+import { createUsageResolver, updateStandaloneBinding, standaloneBindingsPath } from "../scripts/lib/usage-bindings.mjs";
+
+const at = str => new Date(str);
+const month = "2026-12";
+const date = "2026-12-10T00:00:00.000Z";
+const before = "2026-12-09T00:00:00.000Z";
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+function tempHome(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "aget-sync-test-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  return home;
+}
+function write(home, relative, rows, append = false) {
+  const file = path.join(home, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs[append ? "appendFileSync" : "writeFileSync"](file, rows.map(row => JSON.stringify(row)).join("\n") + "\n");
+  return file;
+}
+const claude = (id, output = 10) => ({
+  type: "assistant", timestamp: date, sessionId: "claude-session", requestId: id,
+  message: { id, model: "claude-sonnet-5-5", ignored: "omit-fixture-content", usage: {
+    input_tokens: 100, output_tokens: output, cache_read_input_tokens: 20,
+    cache_creation_input_tokens: 0, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 0 },
+    service_tier: "standard", speed: "standard", inference_geo: "global",
+  } },
+});
+const counters = { input_tokens: 100, cached_input_tokens: 20, output_tokens: 10,
+  reasoning_output_tokens: 0, total_tokens: 110 };
+const codexMeta = { type: "session_meta", timestamp: before, payload: {
+  id: "codex-session", model_provider: "openai",
+} };
+const context = { type: "turn_context", timestamp: before, payload: { model: "gpt-6.2-sol", effort: "medium" } };
+const token = { type: "event_msg", timestamp: date, payload: { type: "token_count", info: {
+  total_token_usage: counters, last_token_usage: counters,
+} } };
+const rate = { type: "event_msg", timestamp: date, payload: {
+  type: "token_count", info: null, rate_limits: { plan_type: "plus",
+    primary: { used_percent: 25, window_minutes: 300, resets_at: 1796875200, extra: "omit-fixture-content" },
+    secondary: { used_percent: 50, window_minutes: 10080, resets_at: null },
+  },
+} };
+function runCli(home, args) {
+  const result = spawnSync(process.execPath, [path.join(root, "scripts/usage-ledger.mjs"), ...args, "--home", home],
+    { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home, MEMORY_VAULT: "" } });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+test("incremental sync reuses sanitized sources, reconciles changed duplicates and retains disappeared records", async t => {
+  let ledger;
+  t.after(() => ledger?.close());
+  const home = tempHome(t);
+  const source = ".claude/projects/example/one.jsonl";
+  const other = ".claude/projects/example/two.jsonl";
+  write(home, source, [claude("one")]);
+  write(home, other, [claude("one")]);
+  write(home, ".codex/sessions/rollout-codex-session.jsonl", [codexMeta, context, token, rate]);
+  ledger = new UsageLedger(defaultLedgerPath(home));
+  const first = await syncUsage(ledger, home, { now: at("2026-12-10T01:00:00Z") });
+  assert.equal(first.fullReconcile, true);
+  assert.equal(first.parsedSources, 3);
+  assert.equal(ledger.listRecords().length, 2);
+  const cacheRows = ledger.db.prepare("SELECT source_json FROM usage_parse_cache").all();
+  assert.equal(cacheRows.some(row => row.source_json.includes("omit-fixture-content")), false);
+
+  const again = await syncUsage(ledger, home, { now: at("2026-12-10T02:00:00Z") });
+  assert.equal(again.fullReconcile, false);
+  assert.equal(again.reusedSources, 3);
+  assert.equal(again.recordsSeen, 0);
+  write(home, source, [claude("one", 15), claude("two")], true);
+  const update = await syncUsage(ledger, home, { now: at("2026-12-10T03:00:00Z") });
+  assert.equal(update.parsedSources, 1);
+  assert.equal(update.reusedSources, 2);
+  assert.equal(ledger.listRecords().length, 3);
+  assert.equal(ledger.listRecords().filter(record => record.host === "claude")
+    .reduce((sum, record) => sum + record.usage.outputTokens, 0), 25);
+  const normalized = ledger.listRecords();
+  const reconcile = await syncUsage(ledger, home, { now: at("2026-12-11T01:00:00Z") });
+  assert.equal(reconcile.fullReconcile, true);
+  assert.equal(reconcile.parsedSources, 3);
+  assert.deepEqual(ledger.listRecords(), normalized);
+
+  fs.unlinkSync(path.join(home, source));
+  const missing = await syncUsage(ledger, home, { now: at("2026-12-11T02:00:00Z") });
+  assert.equal(missing.reusedSources, 2);
+  assert.equal(ledger.listRecords().length, 3);
+  assert.equal(ledger.monthlySummary(month).hosts.claude.coverage.missingSources, 1);
+  const background = await syncUsage(ledger, home, { background: true, now: at("2026-12-11T02:01:00Z") });
+  assert.equal(background.recordsSeen, 0);
+  const throttled = await syncUsage(ledger, home, { background: true, now: at("2026-12-11T02:02:00Z") });
+  assert.equal(throttled.skipped, "background_throttled");
+});
+
+test("native Codex rate windows are whitelisted and separate from equivalent and account budget", async t => {
+  const home = tempHome(t);
+  write(home, ".codex/sessions/rollout-codex-session.jsonl", [codexMeta, context, token, rate]);
+  const file = defaultLedgerPath(home);
+  const binding = { state: "start", host: "codex", sessionId: "codex-session", accountId: "account-one", accountClass: "plus" };
+  updateStandaloneBinding(standaloneBindingsPath(file), binding, before);
+  const ledger = new UsageLedger(file, { resolveAccount: createUsageResolver([]) });
+  await syncUsage(ledger, home);
+  ledger.setBudget("codex", 100, "account-one", "plus");
+  ledger.setBudget("codex", 50, "account-two", "plus");
+  const unknown = nativeRateWindows(ledger, createUsageResolver([]));
+  assert.equal(unknown.unknown.planClass, "plus");
+  assert.equal(unknown.unknown.windows[0].percentUsed, 25);
+  ledger.close();
+
+  const full = runCli(home, ["summary", "--month", month, "--host", "codex", "--account-id", "account-one"]);
+  const selected = full.hosts.codex.selectedAccount;
+  assert.equal(selected.budgetUsd, 100);
+  assert.equal(selected.rateWindow.windows[0].percentUsed, 25);
+  assert.equal(selected.rateWindow.windows[0].percentRemaining, 75);
+  assert.equal(typeof selected.rateWindow.windows[0].resetsAt, "string");
+  assert.equal(selected.rateWindow.planClass, "plus");
+  assert.equal(selected.actualUsd, null);
+  assert.notEqual(selected.knownEquivalentUsd, 25);
+  assert.equal(full.hosts.codex.accounts["account-two"].rateWindow, null);
+  assert.equal(JSON.stringify(full).includes("omit-fixture-content"), false);
+
+  const dashboard = runCli(home, ["summary", "--dashboard", "--month", month, "--host", "codex", "--account-id", "account-one"]);
+  assert.equal(dashboard.selectedAccount.budgetUsd, selected.budgetUsd);
+  assert.equal(dashboard.selectedAccount.knownEquivalentUsd, selected.knownEquivalentUsd);
+  assert.deepEqual(dashboard.selectedAccount.rateWindow, selected.rateWindow);
+  assert.equal(Object.hasOwn(dashboard, "taskAttribution"), false);
+  assert.equal(dashboard.bindingIssues.boardRootConfigured, false);
+  const conflict = runCli(home, ["summary", "--dashboard", "--month", month, "--host", "codex", "--account-id", "account-two", "--session-id", "codex-session"]);
+  assert.equal(conflict.selectedAccount, null);
+});
+
+test("initialized ledger hook queues deferred sync while preserving journal response", async t => {
+  const home = tempHome(t);
+  const source = ".claude/projects/example/one.jsonl";
+  write(home, source, [claude("one")]);
+  const db = defaultLedgerPath(home);
+  const ledger = new UsageLedger(db);
+  await syncUsage(ledger, home, { now: at("2026-12-10T01:00:00Z") });
+  ledger.close();
+  write(home, source, [claude("two")], true);
+  const hook = spawnSync(process.execPath, [path.join(root, "hooks/record.mjs")], {
+    input: JSON.stringify({ hook_event_name: "Stop", session_id: "claude-session", cwd: home }),
+    encoding: "utf8",
+    env: { ...process.env, HOME: home, USERPROFILE: home, MEMORY_VAULT: "" },
+  });
+  assert.equal(hook.status, 0, hook.stderr);
+  assert.equal(JSON.parse(hook.stdout).systemMessage, "Memory 未更新：VAULT_NOT_CONFIGURED");
+  let completed = false;
+  for (let tries = 0; tries < 50; tries++) {
+    await delay(200);
+    const reader = new UsageLedger(db);
+    completed = reader.listRecords().length === 2 && syncStatus(reader).lastSyncAt > "2026-12-10T01:00:00.000Z";
+    reader.close();
+    if (completed) break;
+  }
+  assert.equal(completed, true);
+});
+
+test("declared conflict suppresses incoming account identity", () => {
+  const ledger = new UsageLedger(":memory:");
+  const item = { id: "fixture-one", host: "claude", timestamp: date, accountId: "account-one", accountAttributionConflict: true };
+  ledger.importUsage({ records: [item] });
+  assert.equal(ledger.listRecords()[0].accountId, null);
+  assert.equal(ledger.listRecords()[0].accountAttributionConflict, true);
+  ledger.close();
+});

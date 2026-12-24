@@ -25,6 +25,8 @@ description: 為跨 session、共享依賴或多項交付建立可接續計畫�
 
 以 JSON stdin 呼叫 `node skills/start-plan/scripts/plan-board.mjs`，可用 action：resolve、hash、validate、status、update、complete、register-session；status 同時列出可平行分波的機械候選（`wave_candidates`）與排除原因。欄位與範例見 [runtime](../../docs/runtime.md)。hash 保留 LF／CRLF 正規化及 trim，相容舊 locked contract；移除自動 commit／push、固定末項 INTEGRATION。更新需最新 expectedHash 與 claim。completed 不可重新開工；blocked claim 仍保留所有權。
 
+認領時以目標專案為工作目錄，讓 `workspace` 由工具取得。在核准的看板根目錄內，送出 `action`、`root`、`taskId`、`status`、`expectedHash`、`claim` 及本次必要的預算欄位。`summary` 和 `budgetReason` 只寫可分享的任務進度與調整理由。若宿主的資料防護在執行前拒絕呼叫，記錄時間、工具與操作目的，核對待送欄位後再決定是否提交新的合規請求。驗證寫入時讀回 `validate`。
+
 Board 存於知識庫 `plan-boards/`（呼叫時 `root` 傳 `<vault>/plan-boards`，`file` 須為完整路徑）；一般 handover 不可覆寫 board；全部 board 目標完成後，把完整目標及證據經核對遷入 handover 的完成 checkpoint，再依 finalize 保存知識與 status。board 本身保留為計畫來源。每三個月與 log 一起檢視，整板完成滿 90 天才可列入蒸餾及封存候選；有在途依賴或無法核對完成日期時繼續保留。永久刪除另行確認。
 
 ## 任務 session 先啟動：待命登記
@@ -34,6 +36,8 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 合併表以 TASK 列顯示名稱與建議配置，Session 列顯示名稱、宿主、Session ID、model、effort、來源、狀態、登記 ID 與時間。Session ID 使用宿主提供的路由識別；待命時取不到填 `unavailable` 並告知使用者。歷史缺證填 `unknown`。配置來源用 `host-report`、`launch-args`、`dispatch-history` 或 `unknown`，保留宿主原始 effort，確認不支援才填 `n/a`。
 
 兩宿主共用 [JSON 登記介面](../../docs/runtime.md)。更新前取 `status` 的 hash，衝突時重讀。執行者只可操作自己的列，COORD 可設定 TASK 顯示名稱及補登歷史。核對 `/clear` 重用後將舊列標 `released`，再建新列。任務狀態、進度及 claim 仍走 `update`。
+
+認領後在執行前登記 `dispatched`，可提供已確認的 `session.accountId`（本機中性別名）及 `session.accountClass`；帳號切換重新登記，未知保留未知。工具在任務進度保留可核對的使用區間，依 [usage attribution](../../docs/runtime.md#usage-attribution) 供帳本及接續查詢，歷史無證不補推。
 
 ### Claude Code／Codex session id 取得方式
 
@@ -52,3 +56,5 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 ## 派工預算
 
 新派工依 [plan-coord](../plan-coord/SKILL.md#派工前預算與現場確認) 先確認目標與驗收，再按執行步驟估列預算。使用現有 update 在 mutable progress 保存 Budget 及計畫摘要或引用。欄位及恢復規則見 [Dispatch budget](../../docs/runtime.md#dispatch-budget)。COORD 核對 validate 的結構結果、tasks 的 dispatch.budget_ready、計畫與授權、依賴及資源後放行。舊 active 任務可回報與完成，從 ready／waiting／blocked 進入 in_progress 則需要有效預算。
+
+已使用月度帳本時，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 設定 claim 的 `accountEstimates`，核對 `usageControl`。超出已設定帳號預算的新派工須有相符 `usageApprovals`，普通 task approval 不等於超額授權。

@@ -17,6 +17,8 @@ description: 保存或讀取跨 Agent 的任務接續，處理明確暫停、里
 
 接續進行中的 board 任務時，checkpoint 引用 board 路徑及 `{PLAN-ID}:{TASK}`，記下尚未回寫的發現與下一步。進度、claim 和預算以 board 為準；接手先讀回 board 狀態並核對任務及 claim。
 
+已有帳本證據時，checkpoint 依 [usage attribution](../../docs/runtime.md#usage-attribution) 保存 `usageSummary` 月份及帳號彙總快照。暫停或交回時結束自己的已登記區間（board 依 COORD 協調），接續時新開區間並保留摘要。finalize 讀回寫入 project status 後才移除交接；保留 board 區間及帳本供後續補匯。
+
 ## finalize
 
 完成 checkpoint 後由正常工作執行 `node scripts/memory.mjs finalize`。判斷新知識／既有知識／沒有新增價值，準備適當 knowledge、來源與 project status；三種結果都留可核對紀錄。來源不可只指向即將刪除的交接。vault 需明確採用 [結案契約](../../rules/memory-contract.md)。

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
 import { sha, read, safe, workspaceInfo, locked, append } from "../scripts/lib/files.mjs";
 import { checkpoint } from "../scripts/lib/memory.mjs";
 
@@ -107,6 +108,21 @@ async function main() {
   const vault = i > 0 ? process.argv[i + 1] : process.env.MEMORY_VAULT;
   const plugin = process.argv.includes("--plugin");
   const optedOut = plugin && (!vault || (!owner && journalOwner(os.homedir()) !== null));
+
+  // A previously initialized ledger opts into local, deferred synchronization.
+  // A detached child avoids delaying checkpoint/journal behavior at the host boundary.
+  const ledgerFile = path.join(os.homedir(), ".aget", "usage-ledger.sqlite");
+  const syncEvent = ["Stop", "SessionEnd", "SubagentStop"].includes(event.hook_event_name);
+  const duplicatePlugin = plugin && (!owner && journalOwner(os.homedir()) !== null);
+  if (syncEvent && fs.existsSync(ledgerFile) && !duplicatePlugin && (!owner || owner === installRoot)) {
+    try {
+      const args = [fileURLToPath(new URL("../scripts/usage-ledger.mjs", import.meta.url)), "sync", "--background", "--quiet"];
+      if (vault) args.push("--board-root", path.join(vault, "plan-boards"));
+      const child = spawn(process.execPath, args, { detached: true, stdio: "ignore", windowsHide: true });
+      child.on("error", () => {});
+      child.unref();
+    } catch { /* The dashboard exposes stale or unavailable synchronization separately. */ }
+  }
 
   // Only main-turn Stop records a journal line. Append-only writes avoid
   // reading, hashing, and replacing the full remote journal from a hook.

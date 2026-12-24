@@ -94,6 +94,19 @@ test("checkpoint dedup, cross-agent continuation and pause retain goals", (t) =>
   assert.deepEqual(state.goals, p.goals);
   assert.equal(next.hash, digest(file));
 });
+test("aggregate-only usage snapshot survives handover continuation and finalize", t => {
+  const { p, file } = fixture(t);
+  const usageSummary = [{ month: "2026-12", host: "claude", accountId: "account-a", requests: 3,
+    pricedRequests: 2, unknownRequests: 1, knownEquivalentUsd: 2.5 }];
+  assert.throws(() => checkpoint({ ...p, usageSummary: [{ ...usageSummary[0], sessionId: "private-session" }] }), /INVALID_USAGE_SUMMARY/);
+  const first = checkpoint({ ...p, usageSummary });
+  const second = checkpoint({ ...done(p), session: "codex-2", expectedHash: first.hash });
+  assert.deepEqual(parseCheckpoint(fs.readFileSync(file, "utf8")).usageSummary, usageSummary);
+  assert.equal(finalize(finish(p, second.hash)).signal, "FINALIZED");
+  assert.equal(fs.existsSync(file), false);
+  const status = fs.readFileSync(path.join(p.vault, "projects/demo/status.md"), "utf8");
+  assert.ok(status.includes(JSON.stringify(usageSummary)));
+});
 test("stale checkpoint cannot overwrite, changed goal requires explicit revision", (t) => {
   const { p, file } = fixture(t);
   checkpoint(p);

@@ -14,11 +14,16 @@ Claude Code Mod：在提示框上方顯示用量。需 Claude Code 2.1.287 以�
 
 | 欄位 | 來源 | 限制 |
 | --- | --- | --- |
-| Context | `$.session.usage().context` | 首筆回應前沒有 `tokens`，會顯示「等待首筆用量」 |
-| 5 小時／7 天額度（其他 kind 顯示原名） | `rateLimits[].percentUsed`、`resetsAt` | 只有百分比，**沒有剩餘 token 數**；API key 登入時為空 |
-| Session 費用 | `cost.usd` | 按 API 牌價累計，不是訂閱方案的餘額 |
+| Context | 宿主的 context 讀數 | 首筆回應前顯示等待用量 |
+| 5 小時／7 天額度及其他原生額度 | 宿主提供的百分比與重置時間 | 顯示原生讀數，無法取得則標未知 |
+| 帳號月預算 | 共用帳本的帳號設定及 API 等值 | 明確設定才啟用；未知帳號或不完整用量不估算餘額 |
+| 本機月等值 | Claude 本機帳本彙總 | 呈現已知等值、未知請求、未知歸屬和覆蓋狀態，以台北時間切月 |
+| 實際月費用 | 共用帳本的實際帳單欄位 | 沒有可信帳單資料時顯示未知 |
+| Session 費用 | 宿主的 `cost.usd` | API 牌價估算 |
 
-更新時機：`session.start`、`session.measure`（引擎推送）、主對話的 `turn.complete`。另有每 60 秒一次的計時器，只更新重置倒數。時區在啟動時用 `date +%z` 取得。不讀取憑證、不發網路請求，也不呼叫模型。
+使用共用帳本需安裝 Aget user scope，並具備 Node.js 22.13 以上的 SQLite runtime。Aget CLI 使用者可在首次 `sync` 後，於 `set-budget` 為明確帳號別名設定每月預算。操作詳見 [Runtime](../../docs/runtime.md#usage-collection-and-display)。Mod 選用 `accountId` 設定可選定已確認的本機中性帳號別名；與已登記的工作階段帳號衝突時標未知。未設定時，以目前工作階段的歸屬證據選定帳號。
+
+更新時機為 `session.start`、`session.measure`、主對話的 `turn.complete` 及每 60 秒一次的計時器。只在啟動、主對話結束及計時器更新帳本彙總；實際同步由 Aget 共用 hook 或手動 CLI 執行。沒有帳本安裝、同步延遲或來源不可用會在月度欄位提示。原生額度的重置時鐘採宿主時區。帳號類別只讀取宿主提供的白名單資訊，不讀本機登入設定，也不呼叫網路或模型。
 
 ## 開發
 

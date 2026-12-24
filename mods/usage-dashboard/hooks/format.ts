@@ -1,4 +1,4 @@
-import type { UsageRateLimit, UsageSnapshot } from '../types'
+import type { AccountType, LedgerAmount, LedgerSnapshot, UsageRateLimit, UsageSnapshot } from '../types'
 
 export type Line = { key: string; label: string; body: string; color?: string; isDim?: boolean }
 
@@ -96,7 +96,9 @@ export const rateLimitLines = (
     return [{ key: 'plan', label: isNarrow ? '方案' : '方案額度', body: hasReading ? NO_PLAN_LIMITS : WAITING, isDim: true }]
   }
   return sortRateLimits(limits).map(limit => {
-    const used = Number.isFinite(limit.percentUsed) ? Math.max(0, limit.percentUsed) : 0
+    if (!Number.isFinite(limit.percentUsed) || limit.percentUsed < 0)
+      return { key: `limit-${limit.kind}`, label: kindLabel(limit.kind, isNarrow), body: '額度讀數未知', isDim: true }
+    const used = limit.percentUsed
     const left = Math.max(0, 100 - used)
     const over = used > 100 ? (isNarrow ? ' 超額' : '（已超過上限）') : ''
     const reset = resetText(limit.resetsAt, nowMs, offsetMinutes, isNarrow)
@@ -118,17 +120,67 @@ export const costLine = (snapshot: UsageSnapshot | null, isNarrow: boolean): Lin
   }
 }
 
+const usd = (value: number) => `$${value.toFixed(2)}`
+
+const accountLabel: Record<AccountType, string> = {
+  subscription: '訂閱', 'usage-based': '用量計費', api: 'API', provider: '第三方',
+  unknown: '未知', enterprise: 'Enterprise', team: 'Team',
+}
+
+const equivalentText = (amount: LedgerAmount) =>
+  amount.equivalentUsd !== null ? usd(amount.equivalentUsd)
+    : amount.knownEquivalentUsd !== null ? `已知 ${usd(amount.knownEquivalentUsd)}（部分）` : '未知'
+
+const budgetLine = (ledger: LedgerSnapshot, account: AccountType, narrow: boolean): Line => {
+  const label = narrow ? '預算' : '帳號月預算'
+  const selected = ledger.selectedAccount
+  const plan = accountLabel[account]
+  if (!selected?.budgetUsd)
+    return { key: 'budget', label, body: `未啟用 · ${selected ? plan : '帳號未辨識'}`, isDim: true }
+  const text = `${equivalentText(selected)} / ${usd(selected.budgetUsd)}`
+  const remaining = selected.equivalentUsd !== null && !selected.incompleteCoverage
+    ? ` · 剩 ${usd(Math.max(0, selected.budgetUsd - selected.equivalentUsd))}` : ' · 剩餘未知'
+  const knownSpend = selected.knownEquivalentUsd ?? selected.equivalentUsd
+  const ratio = knownSpend === null ? null : knownSpend / selected.budgetUsd
+  const alert = ratio !== null && ratio >= 1 ? ' · 已達上限' : ratio !== null && ratio >= .8 ? ' · 接近上限' : ''
+  return { key: 'budget', label, body: text + remaining + alert,
+    color: ratio !== null && ratio >= 1 ? 'red' : ratio !== null && ratio >= .8 ? 'yellow' : undefined }
+}
+
+const ledgerLines = (ledger: LedgerSnapshot | null, nowMs: number, narrow: boolean, account: AccountType): Line[] => {
+  const label = narrow ? '等值' : '本機月等值'
+  if (!ledger) return [{ key: 'monthly', label, body: '共用帳本未提供讀數', isDim: true }]
+  const stale = !ledger.lastSyncAt || nowMs - Date.parse(ledger.lastSyncAt) > 6 * 60_000
+    ? ' · 等待同步' : ''
+  const amount = ledger.host
+  const unknown = amount.unknownRequests === null ? '未知請求數未知' : `未知請求 ${amount.unknownRequests}`
+  const undated = amount.unknownMonthRequests === null ? ' · 月份未知' : ` · 月份未知 ${amount.unknownMonthRequests}`
+  const unattributed = amount.unknownAccountRequests === null ? ' · 歸屬未知' : ` · 歸屬未知 ${amount.unknownAccountRequests}`
+  const actual = amount.actualUsd === null ? '實際帳單未知' : `實際帳單 ${usd(amount.actualUsd)}`
+  const completeness = amount.incompleteCoverage ? ' · 覆蓋不完整' : ''
+  const bindings = ledger.bindingIssues ? ' · 歸屬來源不完整' : ''
+  const unknownAccountMonth = amount.unknownAccountMonthRequests ? `（月份未知 ${amount.unknownAccountMonthRequests}）` : ''
+  return [
+    budgetLine(ledger, account, narrow),
+    { key: 'monthly', label, body: `${ledger.month} API 等值 ${equivalentText(amount)} · ${unknown}${undated}${unattributed}${unknownAccountMonth}${completeness}${bindings}${stale}`, isDim: true },
+    { key: 'actual', label: narrow ? '帳單' : '實際月費用', body: actual, isDim: true },
+  ]
+}
+
 export const dashboardLines = (
   snapshot: UsageSnapshot | null,
   nowMs: number,
   offsetMinutes: number,
   columns: number,
+  account: AccountType = 'unknown',
+  ledger?: LedgerSnapshot | null,
 ): Line[] => {
   const isNarrow = columns < NARROW_COLUMNS
   const cost = costLine(snapshot, isNarrow)
   return [
     contextLine(snapshot, isNarrow),
     ...rateLimitLines(snapshot, nowMs, offsetMinutes, isNarrow),
+    ...(ledger === undefined ? [] : ledgerLines(ledger, nowMs, isNarrow, account)),
     ...(cost ? [cost] : []),
   ]
 }

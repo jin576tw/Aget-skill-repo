@@ -57,6 +57,8 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 
 兩宿主共用 [JSON 登記介面](../../docs/runtime.md)。更新前取 `status` 的 hash，衝突時重讀。執行者只可操作自己的列，COORD 可設定 TASK 顯示名稱及補登歷史。核對 `/clear` 重用後將舊列標 `released`，再建新列。任務狀態、進度及 claim 仍走 `update`。
 
+依 [usage attribution](../../docs/runtime.md#usage-attribution) 核對實際執行帳號與 claim 後登記派工區間。父子代理有共同任務時仍依實際請求識別及區間歸屬；帳號別名缺證保留未知，方案類別不代表帳號。
+
 ### Claude Code／Codex session id 取得方式
 
 - Claude Code：本機 skill 載入時的目前 session id 為 `${CLAUDE_SESSION_ID}`。使用 Claude 已展開的實際值；若仍是原樣 placeholder（例如直接 Read SKILL.md 或不支援替換的宿主），不可登記該字串。改取目前 SessionStart hook JSON 的 `session_id`（宿主已提供時），或請使用者以 `/status` 確認目前 session id。不要假設 shell 存在同名環境變數。
@@ -75,6 +77,10 @@ COORD 維護任務狀態、claim、progress、派工與驗收。COORD 啟動前�
 1. 先向使用者確認目標、交付範圍和可觀察的驗收條件。已明確確認的內容直接引用。確認前維持待命，尚未認領或啟動執行。
 2. COORD 或候選執行者提出有順序的執行步驟。每步寫明直接入口、預期產出、驗證、假設、估計時間／工具呼叫與停止條件。有未知數時，將對應問題、查證入口與上限寫成可預算的步驟，到上限仍未知便回報 COORD。
 3. 從各步估列任務的時間、工具呼叫、修補輪數與所需模型／effort，由 COORD 核對執行計畫、驗收、授權及上限。超出授權範圍須先取得續行授權。以 start-plan update 把 Budget、計畫或引用、工具呼叫上限與 claim 保存到 board，validate 讀回並核對 `dispatch.budget_ready`，再放行。派工內容沿用同一份計畫與上限。欄位見 [runtime](../../docs/runtime.md#dispatch-budget)。
+
+跨宿主派工另核對真正執行工具與帳號別名，依 [monthly account control](../../docs/runtime.md#monthly-account-control) 記剩餘估算 `accountEstimates`，parent／child 共用 claim 的同帳號估算。認領及派出新 session 時核對 `usageControl`，已設定的帳號達 80% 提醒、100% 新派工需相符超額授權及記錄。進行中依剩餘驗收更新估算，釋放 claim 後不再預留。缺證或帳本不可用時顯示警告，不因此自動改模型或把未知算零。
+
+- 可依 [歷史用量校準](../../docs/runtime.md#usage-calibration) 查詢相同宿主、帳號、模型、effort、類型與規模的 P50／P80、回測及樣本數，供最低可行預算與剩餘工作估算。缺少可比證據時保留 unknown，依實際驗收步驟估計；失敗、放棄、修補及完整性只記可核對的證據。
 
 - 放行前確認本機驗證工具、必要掃描服務連線／授權及負責人；不可用時記替代證據或 unverified，需豁免時取得明確授權，不自動以其他檢查宣稱掃描通過。
 - 先約定中途回報點（預設時間一半）。任一可觀測用量或時間達 80% 時，執行者向 COORD 回報。無法觀測的用量記 `unknown`，用計畫中其他可核對的上限控管。達執行上限時交回成果、未完成項與剩餘估時，COORD 暫停超出上限的續派，並等待續行授權。修補輪數用完時仍可在其餘預算內驗收本輪成果。blocked 恢復沿用起算時間及已用修補輪數，續行授權須記來源與修改理由。board 時間提示需由執行者和 COORD 採取上述行動。

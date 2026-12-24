@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionMeasureInput, SessionUsage } from 'claude-code'
 
 import type { UsageSnapshot } from '../types'
+import { billingMonth, detectAccount, readLedger } from './billing'
 import { dashboardLines, NARROW_COLUMNS, parseOffset } from './format'
 
 const COMMAND = 'usage-dashboard'
@@ -11,6 +12,9 @@ const snapshot = atom({ plugin: 'usage-dashboard', key: 'snapshot' } as const, n
 const now = atom({ plugin: 'usage-dashboard', key: 'now' } as const, 0)
 const tzOffset = atom({ plugin: 'usage-dashboard', key: 'tzOffsetMinutes' } as const, null)
 const isHidden = atom({ plugin: 'usage-dashboard', key: 'isHidden' } as const, false)
+
+const account = atom({ plugin: 'usage-dashboard', key: 'account' } as const, 'unknown')
+const monthly = atom({ plugin: 'usage-dashboard', key: 'monthly' } as const, null)
 
 /** 只留儀表板需要的欄位，不保存 context breakdown。 */
 const toSnapshot = (usage: SessionUsage | SessionMeasureInput): UsageSnapshot => ({
@@ -22,19 +26,6 @@ const toSnapshot = (usage: SessionUsage | SessionMeasureInput): UsageSnapshot =>
   rateLimits: usage.rateLimits.map(({ kind, percentUsed, resetsAt }) => ({ kind, percentUsed, resetsAt })),
   cost: usage.cost ? { usd: usage.cost.usd } : undefined,
 })
-
-/** 以引擎時鐘記下「現在」，供重置倒數使用。 */
-const stamp = async ($: EngineInterface) => {
-  const at = await $.clock.now()
-  await update($, now, () => at)
-}
-
-/** `$.session.usage()` 不帶 breakdown 時不發任何請求。 */
-const refresh = async ($: EngineInterface) => {
-  const usage = await $.session.usage()
-  await update($, snapshot, () => toSnapshot(usage))
-  await stamp($)
-}
 
 /** 終端機時區：優先問主機（CLI 環境），失敗則用執行環境的 Date。 */
 const detectOffset = async ($: EngineInterface) => {
@@ -48,7 +39,29 @@ const detectOffset = async ($: EngineInterface) => {
   return -new Date().getTimezoneOffset()
 }
 
-export const register: Register = on => {
+let pending = Promise.resolve()
+
+const refresh = ($: EngineInterface, measured?: SessionUsage | SessionMeasureInput, readMonthly = false, accountId?: string) => {
+  const refreshUsage = async () => {
+    const usage = toSnapshot(measured ?? await $.session.usage())
+    const at = await $.clock.now()
+    await update($, snapshot, () => usage)
+    await update($, now, () => at)
+    if (readMonthly) {
+      const accountType = await detectAccount($)
+      await update($, account, () => accountType)
+      const ledger = await readLedger($, accountId)
+      await update($, monthly, () => ledger)
+    }
+  }
+  const result = pending.then(refreshUsage)
+  pending = result.catch(() => undefined)
+  return result
+}
+
+export const register: Register = (on, options) => {
+  const accountId = typeof options?.accountId === 'string' ? options.accountId : undefined
+
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
@@ -56,18 +69,17 @@ export const register: Register = on => {
     })
     const offset = await detectOffset($)
     await update($, tzOffset, () => offset)
-    await refresh($)
-    // 只為重置倒數低頻更新時間，不呼叫網路或模型
+    await refresh($, undefined, true, accountId)
+    // 更新原生額度倒數與共用帳本讀數，不呼叫網路或模型
     $.clock.every(TICK_MS, () => {
-      void stamp($)
+      void refresh($, undefined, true, accountId).catch(() => undefined)
     })
 
     return next(e)
   })
 
   on('session.measure', async ($, e, next) => {
-    await update($, snapshot, () => toSnapshot(e))
-    await stamp($)
+    await refresh($, e)
 
     return next(e)
   })
@@ -75,7 +87,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId === undefined) {
-      await refresh($)
+      await refresh($, undefined, true, accountId)
     }
 
     return result
@@ -94,11 +106,16 @@ export const register: Register = on => {
 
     const { Box, Text } = $.ui.resolve(e)
     const columns = e.props.bodyColumns
+    const at = (await read($, now)) || (await $.clock.now())
+    const offset = (await read($, tzOffset)) ?? -new Date().getTimezoneOffset()
+    const total = await read($, monthly)
     const lines = dashboardLines(
       await read($, snapshot),
-      (await read($, now)) || (await $.clock.now()),
-      (await read($, tzOffset)) ?? -new Date().getTimezoneOffset(),
+      at,
+      offset,
       columns,
+      await read($, account),
+      total?.month === billingMonth(at) ? total : null,
     )
     const labelWidth = columns < NARROW_COLUMNS ? 5 : 12
 

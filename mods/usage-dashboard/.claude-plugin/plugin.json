@@ -1,7 +1,16 @@
 {
   "name": "usage-dashboard",
   "version": "0.1.0",
-  "author": { "name": "chinyu.wu" },
+  "author": {
+    "name": "chinyu.wu"
+  },
   "description": "提示框上方顯示 context 剩餘 token、訂閱方案額度剩餘百分比與重置時間、session 費用",
+  "userConfig": {
+    "accountId": {
+      "type": "string",
+      "title": "本機帳號別名（選用）",
+      "description": "使用和共用帳本相同的中性別名；未設定時依工作階段的歸屬證據判斷"
+    }
+  },
   "types": "./types/index.d.ts"
 }

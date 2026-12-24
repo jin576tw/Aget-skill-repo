@@ -411,3 +411,45 @@ test("legacy sessions migrate once; task and Session changes preserve the contra
   assert.equal(hashes.stored, hashes.computed);
   assert.doesNotMatch(fs.readFileSync(file, "utf8"), /## Session Registry/);
 });
+
+test("usage intervals follow dispatch, account switches, released claims and reused sessions atomically", t => {
+  const { p, file } = fixture(t);
+  p.ledgerDb = path.join(p.workspace, "fixture-ledger.sqlite");
+  const original = digest(file);
+  const contract = board({ ...p, action: "hash", task: "A" }).computed;
+  assert.deepEqual(board(p).tasks[0].usageBindings, []);
+  assert.equal(digest(file), original);
+  const step = (status, claim, extra = {}) => board({ ...p, action: "update", task: "A", status, claim,
+    expectedHash: digest(file), ...extra });
+  const register = session => board({ ...p, action: "register-session", task: "A", session, expectedHash: digest(file) });
+  const first = register({ name: "worker", host: "codex", sessionId: "thread-a", model: "gpt-6.2-sol",
+    effort: "medium", source: "host-report", state: "standby" });
+  assert.deepEqual(board(p).tasks[0].usageBindings, []);
+  step("in_progress", "claim-one", { budget });
+  register({ id: first.session.id, state: "dispatched", accountId: "account-a", accountClass: "enterprise" });
+  register({ id: first.session.id, state: "dispatched" });
+  let intervals = board(p).tasks[0].usageBindings;
+  assert.equal(intervals.length, 1);
+  assert.equal(intervals[0].accountId, "account-a");
+  register({ id: first.session.id, state: "dispatched", accountId: "account-b" });
+  intervals = board(p).tasks[0].usageBindings;
+  assert.equal(intervals.length, 2);
+  assert.equal(intervals[0].endedAt, intervals[1].startedAt);
+  assert.equal(intervals[1].accountClass, "unknown");
+  step("ready", "claim-one");
+  intervals = board(p).tasks[0].usageBindings;
+  assert.equal(intervals[1].claimOutcome, "ready");
+  assert.ok(intervals.every(item => item.endedAt !== null));
+  register({ id: first.session.id, state: "released" });
+  step("in_progress", "claim-two", { budget });
+  const second = register({ name: "worker", host: "codex", sessionId: "thread-a", model: "gpt-6.2-sol",
+    effort: "medium", source: "host-report", state: "dispatched", accountId: "account-b" });
+  assert.notEqual(first.session.id, second.session.id);
+  step("completed", "claim-two", { evidence: "fixture" });
+  intervals = board(p).tasks[0].usageBindings;
+  assert.equal(intervals.length, 3);
+  assert.equal(intervals[2].claim, "claim-two");
+  assert.equal(intervals[2].claimOutcome, "completed");
+  assert.ok(intervals[2].endedAt);
+  assert.equal(board({ ...p, action: "hash", task: "A" }).computed, contract);
+});

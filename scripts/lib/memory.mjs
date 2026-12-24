@@ -12,6 +12,7 @@ import {
   slug,
   fail,
 } from "./files.mjs";
+import { HOSTS, validateAccountId } from "./usage-ledger.mjs";
 const marker = "<!-- aget-memory:v1 -->";
 export function parseCheckpoint(text) {
   if (!text?.startsWith(marker + "\n```json\n")) fail("UNMANAGED_HANDOVER");
@@ -52,6 +53,7 @@ export function validateCheckpoint(s) {
   if (typeof s.summary !== "string" || !s.summary.trim())
     fail("SUMMARY_REQUIRED");
   if (s.summary.includes(marker)) fail("INVALID_SUMMARY");
+  if (s.usageSummary !== undefined) validateUsageSummary(s.usageSummary);
   if (
     s.status === "completed" &&
     (s.goals.some((g) => g.state !== "pass") ||
@@ -59,6 +61,23 @@ export function validateCheckpoint(s) {
       s.inflight.length)
   )
     fail("GOALS_NOT_COMPLETE");
+}
+function validateUsageSummary(summary) {
+  if (!Array.isArray(summary)) fail("INVALID_USAGE_SUMMARY");
+  const keys = ["month", "host", "accountId", "requests", "pricedRequests", "unknownRequests", "knownEquivalentUsd"];
+  const buckets = new Set();
+  for (const item of summary) {
+    if (!item || Object.keys(item).length !== keys.length || keys.some(key => !Object.hasOwn(item, key)) ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month) || !HOSTS.includes(item.host) ||
+      ![item.requests, item.pricedRequests, item.unknownRequests].every(value => Number.isSafeInteger(value) && value >= 0) ||
+      item.requests !== item.pricedRequests + item.unknownRequests ||
+      (item.pricedRequests ? !Number.isFinite(item.knownEquivalentUsd) || item.knownEquivalentUsd < 0 : item.knownEquivalentUsd !== null))
+      fail("INVALID_USAGE_SUMMARY");
+    if (item.accountId !== null) validateAccountId(item.accountId);
+    const bucket = JSON.stringify([item.month, item.host, item.accountId]);
+    if (buckets.has(bucket)) fail("INVALID_USAGE_SUMMARY");
+    buckets.add(bucket);
+  }
 }
 function identity(p) {
   let w;
@@ -118,6 +137,11 @@ export function checkpoint(p, migration = false) {
       inflight: p.inflight,
       summary: p.summary,
     };
+    const usageSummary = p.usageSummary ?? previous?.usageSummary;
+    if (usageSummary !== undefined) {
+      validateUsageSummary(usageSummary);
+      stable.usageSummary = usageSummary;
+    }
     const fingerprint = sha(JSON.stringify(stable));
     if (
       previous?.fingerprint === fingerprint &&
@@ -274,7 +298,8 @@ export function finalize(p) {
           [...d.knowledge, ...d.sources]
             .map((x) => `- [${x}](../../${x})`)
             .join("\n");
-    const block = `${begin}\n## 完成任務 ${p.task}\n\nWorkspace: ${w.resolved}\nCheckpoint-SHA256: ${p.expectedHash}\n\n${known}\n\n${links}\n\n限制：${p.limitations || "無"}\n${end}`;
+    const usage = state.usageSummary === undefined ? "" : `\nAPI 等值用量摘要：${JSON.stringify(state.usageSummary)}\n`;
+    const block = `${begin}\n## 完成任務 ${p.task}\n\nWorkspace: ${w.resolved}\nCheckpoint-SHA256: ${p.expectedHash}\n\n${known}\n\n${links}\n${usage}\n限制：${p.limitations || "無"}\n${end}`;
     let statusNext;
     if (statusOld.includes(begin)) {
       const a = statusOld.indexOf(begin),
