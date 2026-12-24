@@ -153,7 +153,7 @@ checkpoint 選用 `usageSummary` 陣列保存任務彙總快照，每列只含 `
 
 ### Usage collection and display
 
-共用帳本需要 Node.js 22.13+（含 `node:sqlite`）。預設帳本位於使用者 home 的 `.aget/usage-ledger.sqlite`。兩宿主皆可執行同一 CLI；`--db`、`--home` 可指定隔離帳本及資料來源，`--board-root` 則指定任務歸屬來源，未給定時依 `MEMORY_VAULT` 或 Aget user 安裝的 vault 設定。
+共用帳本需要 Node.js 22.13+（含 `node:sqlite`）。PATH 上的 Node 較舊時，帳本 CLI 改用 setup 記錄於 `.aget/installation.json` 的 Node 重跑一次；setup 本身須以 22.13+ 執行。預設帳本位於使用者 home 的 `.aget/usage-ledger.sqlite`。兩宿主皆可執行同一 CLI；`--db`、`--home` 可指定隔離帳本及資料來源，`--board-root` 則指定任務歸屬來源，未給定時依 `MEMORY_VAULT` 或 Aget user 安裝的 vault 設定。
 
 ```sh
 node scripts/usage-ledger.mjs sync

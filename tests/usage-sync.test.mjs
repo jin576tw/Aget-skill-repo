@@ -246,3 +246,20 @@ test("an existing ledger gains organization evidence after the parser changes", 
   await syncUsage(ledger, home);
   assert.match(ledger.listRecords()[0].organizationKey, /^[0-9a-f]{64}$/);
 });
+
+test("ledger CLI falls back to the Node runtime recorded by setup when PATH provides an older one", t => {
+  const home = tempHome(t);
+  const old = (...args) => spawnSync(process.execPath, ["--no-experimental-sqlite", path.join(root, "scripts/usage-ledger.mjs"), ...args],
+    { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home, MEMORY_VAULT: "", AGET_LEDGER_RUNTIME: "" } });
+  const unavailable = old("summary");
+  assert.equal(unavailable.status, 1);
+  assert.match(unavailable.stdout, /LEDGER_SQLITE_UNAVAILABLE/);
+  const record = node => write(home, ".aget/installation.json", [{ node }]);
+  record(path.join(home, "removed-node"));
+  assert.equal(old("summary").status, 1);
+  record(process.execPath);
+  const summary = old("summary", "--host", "claude", "--dashboard");
+  assert.equal(summary.status, 0, summary.stderr);
+  assert.equal(JSON.parse(summary.stdout).host.budgetUsd, null);
+  assert.equal(old("invalid-command").status, 1);
+});

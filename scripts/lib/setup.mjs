@@ -370,6 +370,7 @@ export function setup(p) {
       vault,
       mods: modsEnabled,
       modDirs,
+      node: process.execPath,
       hookCommand: hooksEnabled
         ? hookCommand(
             process.execPath,

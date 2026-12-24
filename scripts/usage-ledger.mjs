@@ -3,6 +3,9 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { UsageLedger, defaultLedgerPath, ledgerMonth, HOSTS } from "./lib/usage-ledger.mjs";
 import { syncUsage, syncStatus, nativeRateWindows } from "./lib/usage-sync.mjs";
@@ -206,6 +209,26 @@ async function main() {
   } finally {
     ledger.close();
   }
+}
+
+/** PATH can expose an older Node; retry once with the runtime recorded by setup. */
+function installedRuntime() {
+  if (process.env.AGET_LEDGER_RUNTIME) return null;
+  try {
+    createRequire(import.meta.url)("node:sqlite");
+    return null;
+  } catch { /* This runtime cannot open the ledger. */ }
+  try {
+    const { node } = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".aget", "installation.json"), "utf8"));
+    return typeof node === "string" && path.isAbsolute(node) && fs.existsSync(node) ? node : null;
+  } catch { return null; }
+}
+
+const runtime = installedRuntime();
+if (runtime) {
+  const result = spawnSync(runtime, [fileURLToPath(import.meta.url), ...process.argv.slice(2)],
+    { stdio: "inherit", windowsHide: true, env: { ...process.env, AGET_LEDGER_RUNTIME: "1" } });
+  process.exit(result.status ?? 1);
 }
 
 try {
