@@ -212,6 +212,7 @@ Node.js 18+ 是核心；Python 3.10+ 僅供 Word／PDF／Excel 腳本。使用 r
 | 腳本 | 用途 |
 |---|---|
 | `scripts/setup-work.mjs` | 安裝、更新、檢查（見上方參數表）。 |
+| `scripts/verify.mjs "<命令>" …` | 一次跑完測試、檢查或建置，只輸出結果摘要與失敗重點，完整輸出存暫存紀錄（verify 使用）。 |
 | `scripts/model-prompt.mjs <model-id>` | 從唯一對照表輸出派工目標模型的精簡指令。 |
 | `scripts/memory.mjs checkpoint` ／ `finalize` | 保存 handover；完成後蒸餾知識、更新 status 並刪除交接。從 stdin 讀 JSON。 |
 | `scripts/stage-checkpoint.mjs` | 先暫存 checkpoint，讓 hook 在 Stop、compact 等事件時補寫。 |
