@@ -1,0 +1,16 @@
+{"label":"base","case_id":"t29","rep":1,"expected":["review-checklist"],"first_skill":null,"skills":[],"status":"miss_no_call","is_error":false,"subtype":"success","cost":0.1135006,"num_turns":2}
+{"label":"base","case_id":"t29","rep":2,"expected":["review-checklist"],"first_skill":null,"skills":[],"status":"miss_no_call","is_error":false,"subtype":"success","cost":0.1279958,"num_turns":3}
+{"label":"base","case_id":"n10","rep":1,"expected":["review-checklist"],"first_skill":null,"skills":[],"status":"miss_no_call","is_error":false,"subtype":"success","cost":0.1322714,"num_turns":4}
+{"label":"base","case_id":"n10","rep":2,"expected":["review-checklist"],"first_skill":null,"skills":[],"status":"miss_no_call","is_error":false,"subtype":"success","cost":0.128273,"num_turns":4}
+{"label":"base","case_id":"t31","rep":1,"expected":["spec-conventions"],"first_skill":"spec-conventions","skills":["spec-conventions"],"status":"pass","is_error":false,"subtype":"success","cost":0.161099,"num_turns":3}
+{"label":"base","case_id":"t37","rep":1,"expected":["verify"],"first_skill":"verify","skills":["verify"],"status":"pass","is_error":false,"subtype":"success","cost":0.1389782,"num_turns":6}
+{"label":"base","case_id":"t09","rep":1,"expected":["error-first-debug"],"first_skill":null,"skills":[],"status":"pass","is_error":false,"subtype":"success","cost":0.1813336,"num_turns":7}
+{"label":"base","case_id":"t34","rep":1,"expected":["start-work"],"first_skill":null,"skills":[],"status":"pass","is_error":false,"subtype":"success","cost":0.1870722,"num_turns":7}
+{"label":"r1","case_id":"t29","rep":1,"expected":["review-checklist"],"first_skill":"review-checklist","skills":["review-checklist"],"status":"pass","is_error":false,"subtype":"success","cost":0.1326572,"num_turns":4}
+{"label":"r1","case_id":"t29","rep":2,"expected":["review-checklist"],"first_skill":"review-checklist","skills":["review-checklist"],"status":"pass","is_error":false,"subtype":"success","cost":0.1379794,"num_turns":4}
+{"label":"r1","case_id":"n10","rep":1,"expected":["review-checklist"],"first_skill":"review-checklist","skills":["review-checklist"],"status":"pass","is_error":false,"subtype":"success","cost":0.1457684,"num_turns":6}
+{"label":"r1","case_id":"n10","rep":2,"expected":["review-checklist"],"first_skill":"review-checklist","skills":["review-checklist"],"status":"pass","is_error":false,"subtype":"success","cost":0.1456484,"num_turns":6}
+{"label":"r1","case_id":"t31","rep":1,"expected":["spec-conventions"],"first_skill":"spec-conventions","skills":["spec-conventions"],"status":"pass","is_error":false,"subtype":"success","cost":0.16855539999999997,"num_turns":3}
+{"label":"r1","case_id":"t37","rep":1,"expected":["verify"],"first_skill":"verify","skills":["verify"],"status":"pass","is_error":false,"subtype":"success","cost":0.1294168,"num_turns":5}
+{"label":"r1","case_id":"t09","rep":1,"expected":["error-first-debug"],"first_skill":"error-first-debug","skills":["error-first-debug"],"status":"pass","is_error":false,"subtype":"success","cost":0.1941866,"num_turns":9}
+{"label":"r1","case_id":"t34","rep":1,"expected":["start-work"],"first_skill":null,"skills":[],"status":"pass","is_error":false,"subtype":"success","cost":0.16150939999999997,"num_turns":6}

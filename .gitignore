@@ -60,3 +60,8 @@ mods/*/.claude-plugin/types/
 .venv/
 __pycache__/
 *.pyc
+
+# Eval run artifacts: raw model traces and logs stay local
+evals/**/traces/
+evals/**/run.log
+evals/**/.cost-total.txt

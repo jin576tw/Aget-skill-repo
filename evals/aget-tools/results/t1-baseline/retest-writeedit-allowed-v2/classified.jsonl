@@ -1,0 +1,8 @@
+{"case_id":"t09","rep":1,"expected":["error-first-debug"],"first_skill":null,"routing":"miss_no_call","tool_exec":"not_attempted","task_complete":"not_verified_bash_disabled","total_cost_usd":0.1871258,"num_turns":5}
+{"case_id":"t09","rep":2,"expected":["error-first-debug"],"first_skill":null,"routing":"miss_no_call","tool_exec":"not_attempted","task_complete":"not_verified_bash_disabled","total_cost_usd":0.1866658,"num_turns":5}
+{"case_id":"t23","rep":1,"expected":["pdf"],"first_skill":null,"routing":"miss_no_call","tool_exec":"not_attempted","task_complete":"not_verified_bash_disabled","total_cost_usd":0.1455306,"num_turns":2}
+{"case_id":"t23","rep":2,"expected":["pdf"],"first_skill":"pdf","routing":"pass","tool_exec":"succeeded","task_complete":"not_verified_bash_disabled","total_cost_usd":0.2042834,"num_turns":5}
+{"case_id":"t33","rep":1,"expected":["start-work"],"first_skill":null,"routing":"miss_no_call","tool_exec":"succeeded","task_complete":"not_verified_bash_disabled","total_cost_usd":0.21130759999999998,"num_turns":6}
+{"case_id":"t33","rep":2,"expected":["start-work"],"first_skill":null,"routing":"miss_no_call","tool_exec":"succeeded","task_complete":"not_verified_bash_disabled","total_cost_usd":0.22957499999999997,"num_turns":6}
+{"case_id":"t34","rep":1,"expected":["start-work"],"first_skill":null,"routing":"miss_no_call","tool_exec":"succeeded","task_complete":"not_verified_bash_disabled","total_cost_usd":0.1790122,"num_turns":5}
+{"case_id":"t34","rep":2,"expected":["start-work"],"first_skill":null,"routing":"miss_no_call","tool_exec":"succeeded","task_complete":"not_verified_bash_disabled","total_cost_usd":0.17869819999999997,"num_turns":5}
